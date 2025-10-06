@@ -107,7 +107,13 @@ class Router
 
             foreach ($newRoutes as $pattern => $handler) {
                 unset($this->routes[$method][$pattern]);
-                $this->routes[$method][$prefix . '/' . trim($pattern, '/')] = $handler;
+
+                // Gérer le cas où le pattern est vide
+                if (trim($pattern, '/') === '') {
+                    $this->routes[$method][$prefix] = $handler;
+                } else {
+                    $this->routes[$method][$prefix . '/' . trim($pattern, '/')] = $handler;
+                }
             }
         }
     }

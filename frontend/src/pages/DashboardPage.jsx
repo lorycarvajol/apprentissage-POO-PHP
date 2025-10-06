@@ -1,88 +1,159 @@
+import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { getModules } from '../services/contentService';
+import MainLayout from '../components/layout/MainLayout';
 import '../styles/Dashboard.css';
 
 const DashboardPage = () => {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
+  const { user } = useAuth();
+  const [modules, setModules] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
+  useEffect(() => {
+    fetchModules();
+  }, []);
+
+  const fetchModules = async () => {
+    try {
+      const response = await getModules();
+      setModules(response.modules || []);
+    } catch (error) {
+      console.error('Erreur lors du chargement des modules:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const formatDate = (dateString) => {
+    if (!dateString) return 'Jamais';
+    return new Date(dateString).toLocaleDateString('fr-FR', {
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric'
+    });
   };
 
   return (
-    <div className="dashboard-container">
-      <header className="dashboard-header">
-        <h1>Plateforme d'apprentissage POO PHP</h1>
-        <div className="user-menu">
-          <span className="user-info">
-            Bienvenue, <strong>{user?.first_name || user?.username}</strong>
-          </span>
-          <button onClick={handleLogout} className="btn btn-secondary">
-            Déconnexion
-          </button>
-        </div>
-      </header>
+    <MainLayout>
+      <div className="dashboard-page">
+        {/* Hero Section */}
+        <section className="dashboard-hero">
+          <div className="hero-content">
+            <h1>Bonjour, {user?.first_name || user?.username} ! 👋</h1>
+            <p className="hero-subtitle">Bienvenue sur votre plateforme d'apprentissage POO PHP</p>
+          </div>
+        </section>
 
-      <main className="dashboard-main">
-        <div className="welcome-card">
-          <h2>Bienvenue sur votre espace d'apprentissage !</h2>
-          <p>Vous êtes connecté avec succès.</p>
+        {/* Quick Stats */}
+        <section className="dashboard-stats">
+          <div className="stat-card">
+            <div className="stat-icon">📚</div>
+            <div className="stat-content">
+              <h3>{modules.length}</h3>
+              <p>Modules disponibles</p>
+            </div>
+          </div>
 
-          <div className="user-details">
-            <h3>Informations du compte</h3>
-            <div className="info-grid">
-              <div className="info-item">
-                <label>Nom d'utilisateur:</label>
-                <span>{user?.username}</span>
-              </div>
-              <div className="info-item">
-                <label>Email:</label>
-                <span>{user?.email}</span>
-              </div>
-              <div className="info-item">
-                <label>Prénom:</label>
-                <span>{user?.first_name || '-'}</span>
-              </div>
-              <div className="info-item">
-                <label>Nom:</label>
-                <span>{user?.last_name || '-'}</span>
-              </div>
-              <div className="info-item">
-                <label>Rôle:</label>
-                <span className="badge">{user?.role}</span>
-              </div>
-              <div className="info-item">
-                <label>Compte actif:</label>
-                <span className={user?.is_active ? 'status-active' : 'status-inactive'}>
-                  {user?.is_active ? 'Oui' : 'Non'}
+          <div className="stat-card">
+            <div className="stat-icon">⏱️</div>
+            <div className="stat-content">
+              <h3>0h</h3>
+              <p>Temps d'apprentissage</p>
+            </div>
+          </div>
+
+          <div className="stat-card">
+            <div className="stat-icon">✅</div>
+            <div className="stat-content">
+              <h3>0</h3>
+              <p>Exercices complétés</p>
+            </div>
+          </div>
+
+          <div className="stat-card">
+            <div className="stat-icon">⭐</div>
+            <div className="stat-content">
+              <h3>0</h3>
+              <p>Points gagnés</p>
+            </div>
+          </div>
+        </section>
+
+        {/* Modules Overview */}
+        <section className="dashboard-section">
+          <div className="section-header">
+            <h2>Commencez votre apprentissage</h2>
+            <Link to="/modules" className="btn-view-all">
+              Voir tous les modules →
+            </Link>
+          </div>
+
+          {loading ? (
+            <div className="loading-state">
+              <div className="spinner"></div>
+              <p>Chargement des modules...</p>
+            </div>
+          ) : modules.length > 0 ? (
+            <div className="modules-preview">
+              {modules.slice(0, 3).map((module) => (
+                <Link
+                  key={module.id}
+                  to={`/modules/${module.id}`}
+                  className="module-preview-card"
+                >
+                  <div className="module-preview-header">
+                    <span className="module-preview-badge">Module {module.order_index}</span>
+                  </div>
+                  <h3 className="module-preview-title">{module.title}</h3>
+                  <p className="module-preview-description">
+                    {module.description || 'Découvrez ce module de formation'}
+                  </p>
+                  <div className="module-preview-footer">
+                    <span className="preview-link-text">Commencer →</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <div className="empty-state">
+              <p>Aucun module disponible pour le moment</p>
+            </div>
+          )}
+        </section>
+
+        {/* Account Info */}
+        <section className="dashboard-section">
+          <h2>Informations du compte</h2>
+          <div className="info-card">
+            <div className="info-row">
+              <span className="info-label">Nom d'utilisateur</span>
+              <span className="info-value">{user?.username}</span>
+            </div>
+            <div className="info-row">
+              <span className="info-label">Email</span>
+              <span className="info-value">{user?.email}</span>
+            </div>
+            <div className="info-row">
+              <span className="info-label">Rôle</span>
+              <span className="info-value">
+                <span className={`role-badge role-${user?.role}`}>
+                  {user?.role === 'admin' ? 'Administrateur' : 'Étudiant'}
                 </span>
-              </div>
+              </span>
+            </div>
+            <div className="info-row">
+              <span className="info-label">Membre depuis</span>
+              <span className="info-value">{formatDate(user?.created_at)}</span>
+            </div>
+            <div className="info-row">
+              <span className="info-label">Dernière connexion</span>
+              <span className="info-value">{formatDate(user?.last_login_at)}</span>
             </div>
           </div>
-
-          <div className="quick-start">
-            <h3>Démarrage rapide</h3>
-            <p>Les modules de cours seront bientôt disponibles ici.</p>
-            <div className="placeholder-modules">
-              <div className="placeholder-card">
-                <h4>Module 1: Fondamentaux de la POO</h4>
-                <p>À venir...</p>
-              </div>
-              <div className="placeholder-card">
-                <h4>Module 2: Encapsulation</h4>
-                <p>À venir...</p>
-              </div>
-              <div className="placeholder-card">
-                <h4>Module 3: Héritage</h4>
-                <p>À venir...</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </main>
-    </div>
+        </section>
+      </div>
+    </MainLayout>
   );
 };
 

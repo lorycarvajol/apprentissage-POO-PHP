@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Services\AuthService;
 use App\Services\PasswordResetService;
+use App\Helpers\Response;
 
 class AuthController
 {
@@ -16,26 +17,22 @@ class AuthController
         $data = json_decode(file_get_contents('php://input'), true);
 
         if (!$data) {
-            http_response_code(400);
-            echo json_encode(['error' => 'Données invalides']);
+            Response::error('Données invalides', 400);
             return;
         }
 
         $result = AuthService::register($data);
 
         if (!$result['success']) {
-            http_response_code(400);
-            echo json_encode($result);
+            Response::json($result, 400);
             return;
         }
 
-        http_response_code(201);
-        echo json_encode([
-            'success' => true,
+        Response::success([
             'message' => 'Inscription réussie',
             'user' => $result['user'],
             'token' => $result['token']
-        ]);
+        ], 201);
     }
 
     /**
@@ -47,8 +44,7 @@ class AuthController
         $data = json_decode(file_get_contents('php://input'), true);
 
         if (!$data || empty($data['identifier']) || empty($data['password'])) {
-            http_response_code(400);
-            echo json_encode(['error' => 'Email/Username et mot de passe requis']);
+            Response::error('Email/Username et mot de passe requis', 400);
             return;
         }
 
@@ -56,19 +52,16 @@ class AuthController
         $result = AuthService::login($data['identifier'], $data['password'], $rememberMe);
 
         if (!$result['success']) {
-            http_response_code(401);
-            echo json_encode($result);
+            Response::json($result, 401);
             return;
         }
 
-        http_response_code(200);
-        echo json_encode([
-            'success' => true,
+        Response::success([
             'message' => 'Connexion réussie',
             'user' => $result['user'],
             'token' => $result['token'],
             'remember_token' => $result['remember_token'] ?? null
-        ]);
+        ], 200);
     }
 
     /**
@@ -80,24 +73,18 @@ class AuthController
         $token = AuthService::extractTokenFromHeader();
 
         if (!$token) {
-            http_response_code(401);
-            echo json_encode(['error' => 'Token manquant']);
+            Response::error('Token manquant', 401);
             return;
         }
 
         $newToken = AuthService::refreshToken($token);
 
         if (!$newToken) {
-            http_response_code(401);
-            echo json_encode(['error' => 'Token invalide ou expiré']);
+            Response::error('Token invalide ou expiré', 401);
             return;
         }
 
-        http_response_code(200);
-        echo json_encode([
-            'success' => true,
-            'token' => $newToken
-        ]);
+        Response::success(['token' => $newToken], 200);
     }
 
     /**
@@ -109,16 +96,11 @@ class AuthController
         $user = AuthService::getCurrentUser();
 
         if (!$user) {
-            http_response_code(401);
-            echo json_encode(['error' => 'Non authentifié']);
+            Response::error('Non authentifié', 401);
             return;
         }
 
-        http_response_code(200);
-        echo json_encode([
-            'success' => true,
-            'user' => $user->toArray()
-        ]);
+        Response::success(['user' => $user->toArray()], 200);
     }
 
     /**
@@ -129,11 +111,7 @@ class AuthController
     {
         // La déconnexion est gérée côté client en supprimant le token
         // On peut ajouter une blacklist de tokens côté serveur si nécessaire
-        http_response_code(200);
-        echo json_encode([
-            'success' => true,
-            'message' => 'Déconnexion réussie'
-        ]);
+        Response::success(['message' => 'Déconnexion réussie'], 200);
     }
 
     /**
@@ -145,15 +123,13 @@ class AuthController
         $data = json_decode(file_get_contents('php://input'), true);
 
         if (!$data || empty($data['email'])) {
-            http_response_code(400);
-            echo json_encode(['error' => 'Email requis']);
+            Response::error('Email requis', 400);
             return;
         }
 
         $result = PasswordResetService::requestPasswordReset($data['email']);
 
-        http_response_code(200);
-        echo json_encode($result);
+        Response::json($result, 200);
     }
 
     /**
@@ -165,21 +141,18 @@ class AuthController
         $data = json_decode(file_get_contents('php://input'), true);
 
         if (!$data || empty($data['token']) || empty($data['password'])) {
-            http_response_code(400);
-            echo json_encode(['error' => 'Token et nouveau mot de passe requis']);
+            Response::error('Token et nouveau mot de passe requis', 400);
             return;
         }
 
         $result = PasswordResetService::resetPassword($data['token'], $data['password']);
 
         if (!$result['success']) {
-            http_response_code(400);
-            echo json_encode($result);
+            Response::json($result, 400);
             return;
         }
 
-        http_response_code(200);
-        echo json_encode($result);
+        Response::json($result, 200);
     }
 
     /**
@@ -191,19 +164,17 @@ class AuthController
         $data = json_decode(file_get_contents('php://input'), true);
 
         if (!$data || empty($data['password'])) {
-            http_response_code(400);
-            echo json_encode(['error' => 'Mot de passe requis']);
+            Response::error('Mot de passe requis', 400);
             return;
         }
 
         $strength = PasswordResetService::calculatePasswordStrength($data['password']);
         $validation = PasswordResetService::validatePassword($data['password']);
 
-        http_response_code(200);
-        echo json_encode([
+        Response::json([
             'strength' => $strength,
             'valid' => $validation['valid'],
             'message' => $validation['message']
-        ]);
+        ], 200);
     }
 }

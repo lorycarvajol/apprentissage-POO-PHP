@@ -1,11 +1,16 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import ProtectedRoute from './components/common/ProtectedRoute';
+import AdminRoute from './components/auth/AdminRoute';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import DashboardPage from './pages/DashboardPage';
+import ModulesPage from './pages/ModulesPage';
+import ModuleDetailPage from './pages/ModuleDetailPage';
+import ChapitrePage from './pages/ChapitrePage';
+import AdminPage from './pages/AdminPage';
 import './App.css';
 
 function App() {
@@ -26,6 +31,42 @@ function App() {
               <ProtectedRoute>
                 <DashboardPage />
               </ProtectedRoute>
+            }
+          />
+
+          {/* Routes du contenu pédagogique */}
+          <Route
+            path="/modules"
+            element={
+              <ProtectedRoute>
+                <ModulesPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/modules/:id"
+            element={
+              <ProtectedRoute>
+                <ModuleDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/chapitres/:id"
+            element={
+              <ProtectedRoute>
+                <ChapitrePage />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Route admin */}
+          <Route
+            path="/admin"
+            element={
+              <AdminRoute>
+                <AdminPage />
+              </AdminRoute>
             }
           />
 

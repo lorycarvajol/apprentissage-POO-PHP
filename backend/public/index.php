@@ -5,6 +5,9 @@ require_once __DIR__ . '/../vendor/autoload.php';
 use App\Config\Cors;
 use App\Helpers\Router;
 use App\Controllers\AuthController;
+use App\Controllers\ModuleController;
+use App\Controllers\ChapitreController;
+use App\Controllers\TheorieController;
 use App\Middleware\AuthMiddleware;
 use Dotenv\Dotenv;
 
@@ -59,6 +62,41 @@ $router->group('api/auth', function($router) {
 });
 
 // ================================================================
+// Routes du contenu pédagogique (modules, chapitres, théories)
+// ================================================================
+
+// Routes modules
+$router->group('api/modules', function($router) {
+    $router->get('', [ModuleController::class, 'index']);
+    $router->get('{id}', [ModuleController::class, 'show']);
+    $router->get('{id}/chapitres', [ModuleController::class, 'showWithChapitres']);
+    $router->post('', [ModuleController::class, 'store']);
+    $router->put('{id}', [ModuleController::class, 'update']);
+    $router->delete('{id}', [ModuleController::class, 'destroy']);
+});
+
+// Routes chapitres
+$router->group('api/chapitres', function($router) {
+    $router->get('', [ChapitreController::class, 'index']);
+    $router->get('{id}', [ChapitreController::class, 'show']);
+    $router->get('{id}/theories', [ChapitreController::class, 'showWithTheories']);
+    $router->get('{id}/exercices', [ChapitreController::class, 'showWithExercices']);
+    $router->get('{id}/content', [ChapitreController::class, 'showWithContent']);
+    $router->post('', [ChapitreController::class, 'store']);
+    $router->put('{id}', [ChapitreController::class, 'update']);
+    $router->delete('{id}', [ChapitreController::class, 'destroy']);
+});
+
+// Routes theories
+$router->group('api/theories', function($router) {
+    $router->get('', [TheorieController::class, 'index']);
+    $router->get('{id}', [TheorieController::class, 'show']);
+    $router->post('', [TheorieController::class, 'store']);
+    $router->put('{id}', [TheorieController::class, 'update']);
+    $router->delete('{id}', [TheorieController::class, 'destroy']);
+});
+
+// ================================================================
 // Route racine - API Info
 // ================================================================
 $router->get('', function() {
@@ -73,7 +111,25 @@ $router->get('', function() {
                 'login' => 'POST /api/auth/login',
                 'logout' => 'POST /api/auth/logout',
                 'me' => 'GET /api/auth/me',
-                'refresh' => 'POST /api/auth/refresh'
+                'refresh' => 'POST /api/auth/refresh',
+                'forgot-password' => 'POST /api/auth/forgot-password',
+                'reset-password' => 'POST /api/auth/reset-password'
+            ],
+            'modules' => [
+                'list' => 'GET /api/modules',
+                'show' => 'GET /api/modules/{id}',
+                'with_chapitres' => 'GET /api/modules/{id}/chapitres'
+            ],
+            'chapitres' => [
+                'list' => 'GET /api/chapitres',
+                'show' => 'GET /api/chapitres/{id}',
+                'with_theories' => 'GET /api/chapitres/{id}/theories',
+                'with_exercices' => 'GET /api/chapitres/{id}/exercices',
+                'with_content' => 'GET /api/chapitres/{id}/content'
+            ],
+            'theories' => [
+                'list' => 'GET /api/theories',
+                'show' => 'GET /api/theories/{id}'
             ],
             'documentation' => 'Voir API_DOCUMENTATION.md'
         ]
