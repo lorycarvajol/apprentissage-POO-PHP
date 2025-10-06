@@ -1,0 +1,100 @@
+### Variables
+@baseUrl = http://localhost:8000/api
+@token =
+
+### Health Check
+GET {{baseUrl}}/health
+
+### ================================================================
+### AUTHENTICATION TESTS
+### ================================================================
+
+### 1. Register - New User
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "johndoe",
+  "email": "john.doe@example.com",
+  "password": "password123",
+  "password_confirmation": "password123",
+  "first_name": "John",
+  "last_name": "Doe"
+}
+
+### 2. Register - Validation Errors (missing fields)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "",
+  "email": "invalid-email",
+  "password": "123"
+}
+
+### 3. Register - Duplicate Email
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "janedoe",
+  "email": "john.doe@example.com",
+  "password": "password123",
+  "password_confirmation": "password123"
+}
+
+### 4. Login - Success
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "identifier": "john.doe@example.com",
+  "password": "password123"
+}
+
+### 5. Login - Wrong Password
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "identifier": "john.doe@example.com",
+  "password": "wrongpassword"
+}
+
+### 6. Login - User Not Found
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "identifier": "notfound@example.com",
+  "password": "password123"
+}
+
+### 7. Login with Username
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "identifier": "johndoe",
+  "password": "password123"
+}
+
+### 8. Get Current User (requires token)
+# Remplacez YOUR_TOKEN_HERE par le token reçu lors du login
+GET {{baseUrl}}/auth/me
+Authorization: Bearer YOUR_TOKEN_HERE
+
+### 9. Refresh Token
+POST {{baseUrl}}/auth/refresh
+Authorization: Bearer YOUR_TOKEN_HERE
+
+### 10. Logout
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer YOUR_TOKEN_HERE
+
+### 11. Access Protected Route (without token)
+GET {{baseUrl}}/protected
+
+### 12. Access Protected Route (with token)
+GET {{baseUrl}}/protected
+Authorization: Bearer YOUR_TOKEN_HERE

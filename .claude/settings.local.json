@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(composer install:*)",
+      "Bash(php:*)",
+      "Read(//c/wamp64/bin/php/**)",
+      "Read(//c/wamp64/**)",
+      "Bash(/c/wamp64/bin/php/php8.2.26/php.exe -r \"copy(''https://getcomposer.org/installer'', ''composer-setup.php'');\")",
+      "Bash(/c/wamp64/bin/php/php8.2.26/php.exe composer-setup.php)",
+      "Bash(/c/wamp64/bin/php/php8.2.26/php.exe -r \"unlink(''composer-setup.php'');\")",
+      "Bash(/c/wamp64/bin/php/php8.2.26/php.exe composer.phar install)",
+      "Bash(node:*)",
+      "Bash(npm create:*)",
+      "Bash(npm install)",
+      "Bash(npm install:*)",
+      "Bash(/c/wamp64/bin/php/php8.2.26/php.exe migrate.php)",
+      "Bash(/c/wamp64/bin/mysql/mysql8.4.3/bin/mysql.exe -u root -e \"CREATE DATABASE IF NOT EXISTS apprentissage_poo CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; SHOW DATABASES;\")",
+      "Bash(/c/wamp64/bin/mysql/mysql9.1.0/bin/mysql.exe -u root -e \"CREATE DATABASE IF NOT EXISTS apprentissage_poo CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;\")",
+      "Bash(/c/wamp64/bin/mysql/mysql9.1.0/bin/mysql.exe:*)",
+      "Bash(curl:*)",
+      "Bash(/c/wamp64/bin/php/php8.2.26/php.exe composer.phar dump-autoload)",
+      "Bash(TOKEN=\"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpYXQiOjE3NTk3Mzk0MjMsImV4cCI6MTc1OTc0MzAyMywiZGF0YSI6eyJ1c2VyX2lkIjoxLCJ1c2VybmFtZSI6ImpvaG5kb2UiLCJlbWFpbCI6ImpvaG4uZG9lQGV4YW1wbGUuY29tIiwicm9sZSI6InN0dWRlbnQifX0.-jKrzmrf1PYTqpmE2xn0A5UGQpyjdoRds85er0CGwVA\")",
+      "Bash(npm run dev:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

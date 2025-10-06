@@ -1,0 +1,299 @@
+-- ================================================================
+-- Base de données : apprentissage_poo
+-- Description : Schéma complet pour la plateforme d'apprentissage POO PHP
+-- ================================================================
+
+-- Création de la base de données
+CREATE DATABASE IF NOT EXISTS apprentissage_poo
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_unicode_ci;
+
+USE apprentissage_poo;
+
+-- ================================================================
+-- Table : users
+-- Description : Gestion des utilisateurs
+-- ================================================================
+CREATE TABLE users (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    email VARCHAR(100) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    first_name VARCHAR(50),
+    last_name VARCHAR(50),
+    role ENUM('student', 'admin') DEFAULT 'student',
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    last_login_at TIMESTAMP NULL,
+    INDEX idx_email (email),
+    INDEX idx_username (username)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ================================================================
+-- Table : modules
+-- Description : Modules de formation (6 modules)
+-- ================================================================
+CREATE TABLE modules (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(200) NOT NULL,
+    description TEXT,
+    order_index INT NOT NULL,
+    is_published BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_order (order_index)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ================================================================
+-- Table : chapitres
+-- Description : Chapitres de chaque module
+-- ================================================================
+CREATE TABLE chapitres (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    module_id INT UNSIGNED NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    description TEXT,
+    order_index INT NOT NULL,
+    is_published BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (module_id) REFERENCES modules(id) ON DELETE CASCADE,
+    INDEX idx_module (module_id),
+    INDEX idx_order (order_index)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ================================================================
+-- Table : theories
+-- Description : Contenu théorique de chaque chapitre
+-- ================================================================
+CREATE TABLE theories (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    chapitre_id INT UNSIGNED NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    content TEXT NOT NULL,
+    order_index INT NOT NULL,
+    estimated_time INT DEFAULT 10 COMMENT 'Temps estimé en minutes',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (chapitre_id) REFERENCES chapitres(id) ON DELETE CASCADE,
+    INDEX idx_chapitre (chapitre_id),
+    INDEX idx_order (order_index)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ================================================================
+-- Table : exercices
+-- Description : Exercices pratiques pour chaque chapitre
+-- ================================================================
+CREATE TABLE exercices (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    chapitre_id INT UNSIGNED NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    description TEXT NOT NULL,
+    instructions TEXT,
+    starter_code TEXT COMMENT 'Code de départ fourni',
+    solution_code TEXT COMMENT 'Solution de référence',
+    test_cases JSON COMMENT 'Tests unitaires pour validation',
+    difficulty ENUM('easy', 'medium', 'hard') DEFAULT 'medium',
+    points INT DEFAULT 10 COMMENT 'Points attribués à la réussite',
+    order_index INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (chapitre_id) REFERENCES chapitres(id) ON DELETE CASCADE,
+    INDEX idx_chapitre (chapitre_id),
+    INDEX idx_difficulty (difficulty),
+    INDEX idx_order (order_index)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ================================================================
+-- Table : progression
+-- Description : Suivi de la progression globale par utilisateur et chapitre
+-- ================================================================
+CREATE TABLE progression (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id INT UNSIGNED NOT NULL,
+    chapitre_id INT UNSIGNED NOT NULL,
+    total_theories INT DEFAULT 0,
+    theories_completed INT DEFAULT 0,
+    total_exercices INT DEFAULT 0,
+    exercices_completed INT DEFAULT 0,
+    completion_percentage DECIMAL(5,2) DEFAULT 0.00,
+    time_spent INT DEFAULT 0 COMMENT 'Temps passé en secondes',
+    started_at TIMESTAMP NULL,
+    completed_at TIMESTAMP NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (chapitre_id) REFERENCES chapitres(id) ON DELETE CASCADE,
+    UNIQUE KEY unique_user_chapitre (user_id, chapitre_id),
+    INDEX idx_user (user_id),
+    INDEX idx_chapitre (chapitre_id),
+    INDEX idx_completion (completion_percentage)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ================================================================
+-- Table : theorie_lue
+-- Description : Suivi des théories lues par utilisateur
+-- ================================================================
+CREATE TABLE theorie_lue (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id INT UNSIGNED NOT NULL,
+    theorie_id INT UNSIGNED NOT NULL,
+    time_spent INT DEFAULT 0 COMMENT 'Temps passé en secondes',
+    completed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (theorie_id) REFERENCES theories(id) ON DELETE CASCADE,
+    UNIQUE KEY unique_user_theorie (user_id, theorie_id),
+    INDEX idx_user (user_id),
+    INDEX idx_theorie (theorie_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ================================================================
+-- Table : exercice_soumis
+-- Description : Historique des soumissions d'exercices
+-- ================================================================
+CREATE TABLE exercice_soumis (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id INT UNSIGNED NOT NULL,
+    exercice_id INT UNSIGNED NOT NULL,
+    submitted_code TEXT NOT NULL,
+    is_correct BOOLEAN DEFAULT FALSE,
+    execution_result JSON COMMENT 'Résultat de l\'exécution et tests',
+    points_earned INT DEFAULT 0,
+    attempt_number INT DEFAULT 1,
+    time_spent INT DEFAULT 0 COMMENT 'Temps passé en secondes',
+    submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (exercice_id) REFERENCES exercices(id) ON DELETE CASCADE,
+    INDEX idx_user (user_id),
+    INDEX idx_exercice (exercice_id),
+    INDEX idx_correct (is_correct),
+    INDEX idx_submitted (submitted_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ================================================================
+-- Table : badges
+-- Description : Badges disponibles dans le système
+-- ================================================================
+CREATE TABLE badges (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    description TEXT,
+    icon VARCHAR(100) COMMENT 'URL ou nom du fichier icône',
+    category ENUM('progression', 'streak', 'achievement', 'special') DEFAULT 'achievement',
+    condition_type VARCHAR(50) COMMENT 'Type de condition (ex: complete_module, streak_days)',
+    condition_value JSON COMMENT 'Valeur de la condition',
+    points_reward INT DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_category (category)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ================================================================
+-- Table : user_badges
+-- Description : Badges obtenus par les utilisateurs
+-- ================================================================
+CREATE TABLE user_badges (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id INT UNSIGNED NOT NULL,
+    badge_id INT UNSIGNED NOT NULL,
+    earned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (badge_id) REFERENCES badges(id) ON DELETE CASCADE,
+    UNIQUE KEY unique_user_badge (user_id, badge_id),
+    INDEX idx_user (user_id),
+    INDEX idx_badge (badge_id),
+    INDEX idx_earned (earned_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ================================================================
+-- Table : points
+-- Description : Historique des points gagnés
+-- ================================================================
+CREATE TABLE points (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id INT UNSIGNED NOT NULL,
+    points INT NOT NULL,
+    reason VARCHAR(200) NOT NULL,
+    reference_type VARCHAR(50) COMMENT 'Type de référence (exercice, badge, etc.)',
+    reference_id INT UNSIGNED COMMENT 'ID de la référence',
+    earned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_user (user_id),
+    INDEX idx_earned (earned_at),
+    INDEX idx_reference (reference_type, reference_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ================================================================
+-- Table : streaks
+-- Description : Suivi des séries quotidiennes d'activité
+-- ================================================================
+CREATE TABLE streaks (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id INT UNSIGNED NOT NULL,
+    current_streak INT DEFAULT 0,
+    longest_streak INT DEFAULT 0,
+    last_activity_date DATE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    UNIQUE KEY unique_user_streak (user_id),
+    INDEX idx_current_streak (current_streak),
+    INDEX idx_longest_streak (longest_streak)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ================================================================
+-- Table : quiz (optionnel pour extension future)
+-- Description : Quiz d'évaluation
+-- ================================================================
+CREATE TABLE quiz (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    chapitre_id INT UNSIGNED NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    description TEXT,
+    time_limit INT COMMENT 'Temps limite en minutes',
+    passing_score INT DEFAULT 70 COMMENT 'Score minimum pour réussir',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (chapitre_id) REFERENCES chapitres(id) ON DELETE CASCADE,
+    INDEX idx_chapitre (chapitre_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ================================================================
+-- Table : questions (optionnel pour extension future)
+-- Description : Questions des quiz
+-- ================================================================
+CREATE TABLE questions (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    quiz_id INT UNSIGNED NOT NULL,
+    question_text TEXT NOT NULL,
+    question_type ENUM('mcq', 'multiple', 'code', 'true_false') DEFAULT 'mcq',
+    options JSON COMMENT 'Options de réponse',
+    correct_answer JSON COMMENT 'Réponse(s) correcte(s)',
+    explanation TEXT COMMENT 'Explication de la réponse',
+    points INT DEFAULT 1,
+    order_index INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (quiz_id) REFERENCES quiz(id) ON DELETE CASCADE,
+    INDEX idx_quiz (quiz_id),
+    INDEX idx_order (order_index)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ================================================================
+-- Insertion des données initiales
+-- ================================================================
+
+-- Insertion des modules de formation
+INSERT INTO modules (title, description, order_index) VALUES
+('Fondamentaux de la POO', 'Introduction aux concepts de base de la programmation orientée objet', 1),
+('Encapsulation', 'Maîtriser l\'encapsulation et la visibilité en PHP', 2),
+('Héritage', 'Comprendre et utiliser l\'héritage en POO', 3),
+('Polymorphisme et Interfaces', 'Polymorphisme et interfaces en PHP', 4),
+('Concepts avancés essentiels', 'Traits, namespaces et gestion des exceptions', 5),
+('POO et Base de données MySQL', 'Intégration de la POO avec MySQL', 6);
+
+-- Insertion de quelques badges par défaut
+INSERT INTO badges (name, description, icon, category, condition_type, condition_value, points_reward) VALUES
+('Premier Pas', 'Complétez votre premier chapitre', 'first-step.png', 'progression', 'complete_chapter', '{"count": 1}', 50),
+('Débutant', 'Complétez le Module 1', 'beginner.png', 'progression', 'complete_module', '{"module_id": 1}', 100),
+('Marathonien', 'Série de 7 jours consécutifs', 'streak-7.png', 'streak', 'streak_days', '{"days": 7}', 150),
+('Perfectionniste', 'Réussissez 10 exercices du premier coup', 'perfectionist.png', 'achievement', 'first_try_success', '{"count": 10}', 200),
+('Expert POO', 'Complétez tous les modules', 'expert.png', 'progression', 'complete_all_modules', '{}', 500);
