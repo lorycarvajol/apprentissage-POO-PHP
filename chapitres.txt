@@ -1,0 +1,377 @@
+Structure des chapitres - Formation POO PHP/MySQL
+Module 1 : Fondamentaux de la POO
+Chapitre 1 : Introduction à la Programmation Orientée Objet
+
+Théorie : Paradigmes de programmation, différences procédural vs objet
+Théorie : Les 4 piliers de la POO (encapsulation, abstraction, héritage, polymorphisme)
+Théorie : Avantages et cas d'usage de la POO
+Exercice : Quiz conceptuel sur les principes POO
+Exercice : Identifier des objets du monde réel et leurs caractéristiques
+
+Chapitre 2 : Classes et Objets
+
+Théorie : Définition d'une classe en PHP
+Théorie : Propriétés et méthodes
+Théorie : Instanciation et utilisation d'objets
+Théorie : $this et self::
+Exercice : Créer une classe Voiture simple
+Exercice : Créer une classe Utilisateur avec propriétés et méthodes
+Exercice : Système de gestion de produits basique
+
+Chapitre 3 : Constructeurs et Destructeurs
+
+Théorie : Le constructeur __construct()
+Théorie : Passage de paramètres au constructeur
+Théorie : Le destructeur __destruct()
+Théorie : Cycle de vie d'un objet
+Exercice : Créer une classe BankAccount avec constructeur
+Exercice : Implémenter un système de log avec destructeur
+
+Module 2 : Encapsulation et Visibilité
+Chapitre 4 : Visibilité des propriétés et méthodes
+
+Théorie : public, private, protected
+Théorie : Principe d'encapsulation
+Théorie : Bonnes pratiques de visibilité
+Exercice : Refactoriser une classe avec les bonnes visibilités
+Exercice : Créer une classe Employee avec données sensibles
+
+Chapitre 5 : Getters et Setters
+
+Théorie : Accesseurs et mutateurs
+Théorie : Validation des données dans les setters
+Théorie : Méthodes magiques __get() et __set()
+Exercice : Implémenter des getters/setters pour une classe Person
+Exercice : Créer un système de validation d'email et d'âge
+
+Chapitre 6 : Propriétés et méthodes statiques
+
+Théorie : Le mot-clé static
+Théorie : Différence entre statique et instance
+Théorie : Constantes de classe
+Exercice : Créer un compteur d'instances
+Exercice : Implémenter une classe Config avec méthodes statiques
+
+Module 3 : Héritage et Polymorphisme
+Chapitre 7 : Héritage simple
+
+Théorie : Le mot-clé extends
+Théorie : Parent:: et surcharge de méthodes
+Théorie : Constructeur dans l'héritage
+Exercice : Créer une hiérarchie Animal -> Chien/Chat
+Exercice : Système de véhicules (Vehicle -> Car/Motorcycle)
+
+Chapitre 8 : Classes abstraites
+
+Théorie : Le concept d'abstraction
+Théorie : Classes et méthodes abstraites
+Théorie : Quand utiliser l'abstraction
+Exercice : Créer une classe abstraite Shape avec Circle, Rectangle
+Exercice : Système de paiement avec classe abstraite Payment
+
+Chapitre 9 : Interfaces
+
+Théorie : Définition et implémentation d'interfaces
+Théorie : Interfaces multiples
+Théorie : Différences entre interface et classe abstraite
+Exercice : Implémenter une interface Drawable
+Exercice : Créer un système de notification multi-canal
+
+Chapitre 10 : Polymorphisme
+
+Théorie : Polymorphisme par héritage
+Théorie : Polymorphisme par interface
+Théorie : Type hinting et déclarations de type
+Exercice : Calculateur de surfaces avec formes polymorphes
+Exercice : Système de tri avec différentes stratégies
+
+Module 4 : Concepts avancés
+Chapitre 11 : Traits
+
+Théorie : Définition et utilisation des traits
+Théorie : Résolution de conflits
+Théorie : Traits vs héritage multiple
+Exercice : Créer un trait Timestampable
+Exercice : Implémenter un système de log avec traits
+
+Chapitre 12 : Namespaces et Autoloading
+
+Théorie : Organisation du code avec les namespaces
+Théorie : Use et alias
+Théorie : PSR-4 et composer autoload
+Exercice : Organiser un projet avec namespaces
+Exercice : Configurer l'autoloading avec Composer
+
+Chapitre 13 : Méthodes magiques
+
+Théorie : __toString(), __invoke(), __clone()
+Théorie : __sleep() et __wakeup()
+Théorie : Surcharge avec __call() et __callStatic()
+Exercice : Implémenter une classe avec méthodes magiques
+Exercice : Créer un système de clonage profond
+
+Chapitre 14 : Gestion des exceptions
+
+Théorie : Try, catch, finally
+Théorie : Créer ses propres exceptions
+Théorie : Hiérarchie d'exceptions
+Exercice : Système de validation avec exceptions custom
+Exercice : Gestionnaire d'erreurs pour API
+
+Module 5 : POO et Base de données
+Chapitre 15 : Introduction à PDO
+
+Théorie : PDO vs mysqli
+Théorie : Connexion et configuration PDO
+Théorie : Prepared statements
+Exercice : Établir une connexion PDO
+Exercice : CRUD basique avec PDO
+
+Chapitre 16 : Pattern Active Record
+
+Théorie : Concept d'Active Record
+Théorie : Mapping objet-relationnel simple
+Théorie : Avantages et limites
+Exercice : Créer une classe Model de base
+Exercice : Implémenter un User model avec Active Record
+
+Chapitre 17 : Pattern Data Mapper
+
+Théorie : Séparation des responsabilités
+Théorie : Repository pattern
+Théorie : Comparaison avec Active Record
+Exercice : Créer un UserMapper
+Exercice : Système de persistance avec Repository
+
+Chapitre 18 : Gestion des relations
+
+Théorie : Relations One-to-Many
+Théorie : Relations Many-to-Many
+Théorie : Lazy loading vs Eager loading
+Exercice : Implémenter une relation Post-Comment
+Exercice : Système de tags avec relation Many-to-Many
+
+Module 6 : Design Patterns essentiels
+Chapitre 19 : Singleton et Factory
+
+Théorie : Le pattern Singleton
+Théorie : Factory Method et Abstract Factory
+Théorie : Cas d'usage et controverses
+Exercice : Database connection singleton
+Exercice : Factory pour créer différents types d'utilisateurs
+
+Chapitre 20 : Observer et Strategy
+
+Théorie : Le pattern Observer
+Théorie : Le pattern Strategy
+Théorie : Implémentation en PHP
+Exercice : Système d'événements avec Observer
+Exercice : Calculateur de prix avec Strategy
+
+Chapitre 21 : MVC en pratique
+
+Théorie : Architecture Model-View-Controller
+Théorie : Routeur et dispatcher
+Théorie : Organisation d'un projet MVC
+Exercice : Créer un mini-framework MVC
+Exercice : Application CRUD complète en MVC
+
+Module 7 : Projet final
+Chapitre 22 : Conception du projet
+
+Théorie : Analyse des besoins
+Théorie : Diagrammes UML de base
+Théorie : Architecture de l'application
+Exercice : Concevoir le schéma de base de données
+Exercice : Créer les diagrammes de classes
+
+Chapitre 23 : Développement du projet
+
+Pratique : Mise en place de la structure
+Pratique : Implémentation des modèles
+Pratique : Création des contrôleurs
+Pratique : Tests et débogage
+Projet : Application de gestion (blog, e-commerce simplifié, ou système de réservation)
+
+Cette structure permet une progression logique et complète, avec environ 100-120 heures de formation. Chaque chapitre peut être adapté selon le niveau et le rythme des apprenants. Les exercices vont du simple au complexe, permettant une montée en compétences progressive.RéessayerLnon refait le juste pour aborder la programmation orienté objet, sans le module 6 et 7 le mvc et design patern ainsi que le projet final  sera un autre moduleModifierJe vais restructurer la formation pour se concentrer uniquement sur l'apprentissage de la POO en PHP avec MySQL, sans les patterns avancés ni le projet final.
+Structure des chapitres - Apprentissage POO PHP/MySQL
+Module 1 : Fondamentaux de la POO
+Chapitre 1 : Introduction à la Programmation Orientée Objet
+
+Théorie : Qu'est-ce que la POO ? Comparaison avec la programmation procédurale
+Théorie : Les concepts clés : objets, classes, attributs, méthodes
+Théorie : Avantages de la POO (réutilisabilité, maintenabilité, modularité)
+Exercice : Quiz de compréhension des concepts
+Exercice : Identifier des objets et leurs caractéristiques dans un contexte donné
+
+Chapitre 2 : Premières classes et objets
+
+Théorie : Syntaxe de base d'une classe en PHP
+Théorie : Créer et utiliser des objets (instanciation)
+Théorie : Propriétés et méthodes simples
+Théorie : La variable $this
+Exercice : Créer une classe Rectangle avec calcul de périmètre et surface
+Exercice : Créer une classe Livre avec propriétés et méthodes d'affichage
+Exercice : Créer une classe Calculatrice avec opérations de base
+
+Chapitre 3 : Constructeurs et Destructeurs
+
+Théorie : Le rôle du constructeur __construct()
+Théorie : Initialisation des propriétés via le constructeur
+Théorie : Le destructeur __destruct() et son utilité
+Théorie : Paramètres par défaut dans le constructeur
+Exercice : Créer une classe Personne avec constructeur paramétré
+Exercice : Créer une classe CompteBancaire avec initialisation
+Exercice : Implémenter un système de connexion avec destructeur
+
+Module 2 : Encapsulation
+Chapitre 4 : Visibilité et encapsulation
+
+Théorie : Les niveaux de visibilité (public, private, protected)
+Théorie : Pourquoi encapsuler ? Protection des données
+Théorie : Bonnes pratiques de visibilité
+Exercice : Transformer une classe avec tout en public vers une encapsulation correcte
+Exercice : Créer une classe Utilisateur avec données protégées
+
+Chapitre 5 : Accesseurs et Mutateurs
+
+Théorie : Getters et Setters : pourquoi et comment
+Théorie : Validation des données dans les setters
+Théorie : Getters calculés et propriétés dérivées
+Théorie : Méthodes magiques __get() et __set()
+Exercice : Ajouter des getters/setters à une classe Produit
+Exercice : Créer une classe Email avec validation dans le setter
+Exercice : Implémenter une classe Age avec vérifications
+
+Chapitre 6 : Méthodes et propriétés statiques
+
+Théorie : Le concept de statique vs instance
+Théorie : Propriétés statiques et leur utilisation
+Théorie : Méthodes statiques et self::
+Théorie : Constantes de classe
+Exercice : Créer un compteur d'instances avec propriété statique
+Exercice : Créer une classe Configuration avec méthodes statiques
+Exercice : Implémenter une classe Math avec méthodes utilitaires statiques
+
+Module 3 : Héritage
+Chapitre 7 : Héritage simple
+
+Théorie : Le principe d'héritage avec extends
+Théorie : Relation parent-enfant entre classes
+Théorie : Héritage des propriétés et méthodes
+Théorie : Le mot-clé parent::
+Exercice : Créer une hiérarchie Vehicule -> Voiture/Moto
+Exercice : Implémenter Animal -> Chien/Chat avec comportements spécifiques
+Exercice : Créer une hiérarchie Employe -> Manager/Developpeur
+
+Chapitre 8 : Surcharge et redéfinition
+
+Théorie : Redéfinir une méthode dans la classe enfant
+Théorie : Appeler la méthode parente avec parent::
+Théorie : Constructeur dans l'héritage
+Théorie : Ordre d'appel des constructeurs/destructeurs
+Exercice : Surcharger des méthodes dans une hiérarchie de formes géométriques
+Exercice : Gérer les constructeurs dans une hiérarchie de comptes bancaires
+
+Chapitre 9 : Classes abstraites
+
+Théorie : Qu'est-ce qu'une classe abstraite ?
+Théorie : Méthodes abstraites et leur implémentation obligatoire
+Théorie : Quand utiliser une classe abstraite
+Théorie : Différence entre classe abstraite et classe concrète
+Exercice : Créer une classe abstraite Forme avec Rectangle/Cercle
+Exercice : Implémenter une classe abstraite Document avec PDF/Word
+Exercice : Créer un système de notifications avec classe abstraite
+
+Module 4 : Polymorphisme et Interfaces
+Chapitre 10 : Les interfaces
+
+Théorie : Définition et rôle d'une interface
+Théorie : Implémentation avec implements
+Théorie : Interfaces multiples
+Théorie : Interfaces vs classes abstraites
+Exercice : Créer une interface Payable pour différents modes de paiement
+Exercice : Implémenter une interface Exportable pour différents formats
+Exercice : Créer des interfaces pour un système de messagerie
+
+Chapitre 11 : Polymorphisme
+
+Théorie : Le concept de polymorphisme en POO
+Théorie : Polymorphisme par héritage
+Théorie : Polymorphisme par interface
+Théorie : Type hinting et vérification de type
+Exercice : Créer un système polymorphe de calcul de salaires
+Exercice : Implémenter un gestionnaire de médias polymorphe
+Exercice : Créer un système de tri avec différents algorithmes
+
+Module 5 : Concepts avancés essentiels
+Chapitre 12 : Les Traits
+
+Théorie : Qu'est-ce qu'un trait et pourquoi l'utiliser
+Théorie : Syntaxe et utilisation des traits
+Théorie : Résolution de conflits entre traits
+Théorie : Cas d'usage appropriés pour les traits
+Exercice : Créer un trait Loggable pour ajouter des logs
+Exercice : Implémenter un trait Timestampable pour dates de création/modification
+Exercice : Utiliser plusieurs traits dans une même classe
+
+Chapitre 13 : Namespaces et organisation du code
+
+Théorie : Introduction aux namespaces
+Théorie : Déclaration et utilisation avec use
+Théorie : Organisation des fichiers et autoloading
+Théorie : Standards PSR-4 basics
+Exercice : Organiser un mini-projet avec namespaces
+Exercice : Créer une structure de dossiers cohérente
+Exercice : Implémenter un autoloader simple
+
+Chapitre 14 : Gestion des erreurs avec les exceptions
+
+Théorie : Les exceptions en PHP
+Théorie : Try, catch, finally
+Théorie : Créer ses propres classes d'exception
+Théorie : Bonnes pratiques de gestion d'erreurs
+Exercice : Ajouter la gestion d'exceptions à une classe Calculator
+Exercice : Créer des exceptions personnalisées pour validation
+Exercice : Implémenter un système robuste de gestion d'erreurs
+
+Module 6 : POO et Base de données MySQL
+Chapitre 15 : Introduction à PDO orienté objet
+
+Théorie : PDO vs mysqli en contexte objet
+Théorie : Connexion à MySQL avec PDO
+Théorie : Prepared statements et sécurité
+Théorie : Gestion des erreurs PDO
+Exercice : Créer une classe de connexion à la base de données
+Exercice : Exécuter des requêtes simples en POO
+Exercice : Implémenter les prepared statements
+
+Chapitre 16 : Mapping Objet-Relationnel simple
+
+Théorie : Correspondance entre tables et classes
+Théorie : Propriétés et colonnes
+Théorie : Méthodes CRUD de base
+Théorie : Hydratation d'objets depuis la BDD
+Exercice : Créer une classe User mappée sur une table users
+Exercice : Implémenter les méthodes save(), delete(), find()
+Exercice : Créer une classe Article avec CRUD complet
+
+Chapitre 17 : Classe Model de base
+
+Théorie : Créer une classe parent pour tous les modèles
+Théorie : Méthodes communes et réutilisables
+Théorie : Gestion automatique des requêtes
+Théorie : Pattern Active Record simplifié
+Exercice : Créer une classe Model réutilisable
+Exercice : Hériter de Model pour créer plusieurs entités
+Exercice : Implémenter findAll(), findBy(), count()
+
+Chapitre 18 : Relations entre objets et BDD
+
+Théorie : Relations One-to-Many en POO
+Théorie : Relations Many-to-Many basics
+Théorie : Chargement des relations
+Théorie : Intégrité référentielle
+Exercice : Implémenter une relation Auteur -> Livres
+Exercice : Créer une relation Commande -> Produits
+Exercice : Gérer une relation Etudiant -> Cours (Many-to-Many)

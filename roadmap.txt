@@ -1,0 +1,446 @@
+# 📚 Roadmap - Plateforme d'Apprentissage POO PHP/MySQL
+
+## 🎯 Vision du Projet
+Développer une plateforme d'apprentissage interactive permettant aux étudiants d'apprendre la POO en PHP avec suivi de progression, exercices pratiques et système de gamification.
+
+---
+
+## 📅 Phase 1 : Foundation (Semaines 1-3)
+### Semaine 1 : Architecture et Setup
+
+#### Backend PHP
+- [ ] Initialiser le projet avec Composer
+- [ ] Configurer la structure MVC :
+  ```
+  /backend
+    /config
+      - database.php
+      - cors.php
+      - jwt.php
+    /src
+      /Controllers
+      /Models
+      /Services
+      /Middleware
+      /Helpers
+    /public
+      - index.php
+      - .htaccess
+    /tests
+  ```
+- [ ] Installer les dépendances :
+  - `firebase/php-jwt` pour l'authentification
+  - `vlucas/phpdotenv` pour les variables d'environnement
+  - `phpunit/phpunit` pour les tests
+- [ ] Créer le système de routing basique
+- [ ] Configurer CORS pour l'API
+
+#### Frontend React
+- [ ] Initialiser avec Vite + React
+- [ ] Structure du projet :
+  ```
+  /frontend
+    /src
+      /components
+        /common
+        /layout
+        /auth
+      /pages
+      /services
+      /hooks
+      /utils
+      /styles
+    /public
+  ```
+- [ ] Installer les dépendances :
+  - `react-router-dom`
+  - `axios`
+  - `sass`
+  - `chart.js` + `react-chartjs-2`
+  - `react-query` (pour cache et state)
+  - `react-hook-form` (formulaires)
+
+#### Base de données
+- [ ] Créer le schéma initial MySQL
+- [ ] Scripts de migration :
+  ```sql
+  -- 001_create_users_table.sql
+  -- 002_create_modules_table.sql
+  -- 003_create_chapitres_table.sql
+  -- 004_create_theories_table.sql
+  -- 005_create_exercices_table.sql
+  ```
+
+### Semaine 2 : Système d'authentification
+
+#### Backend
+- [ ] Créer la classe `User` (Model)
+- [ ] Créer `AuthController` :
+  - `POST /api/auth/register`
+  - `POST /api/auth/login`
+  - `POST /api/auth/refresh`
+  - `POST /api/auth/logout`
+- [ ] Créer `AuthService` pour JWT
+- [ ] Middleware `AuthMiddleware` pour routes protégées
+- [ ] Système de validation des données
+- [ ] Hash des mots de passe (password_hash)
+
+#### Frontend
+- [ ] Pages Auth :
+  - `LoginPage.jsx`
+  - `RegisterPage.jsx`
+  - `ForgotPasswordPage.jsx`
+- [ ] Context/Hook d'authentification
+- [ ] Service Axios avec interceptors pour JWT
+- [ ] Protected Routes avec React Router
+- [ ] Persistance du token (localStorage/cookies)
+
+### Semaine 3 : Structure du contenu pédagogique
+
+#### Backend
+- [ ] Models :
+  - `Module.php`
+  - `Chapitre.php`
+  - `Theorie.php`
+  - `Exercice.php`
+- [ ] Controllers :
+  - `ModuleController` (CRUD)
+  - `ChapitreController` (CRUD)
+  - `TheorieController` (CRUD)
+- [ ] Relations entre modèles
+- [ ] Endpoints API :
+  - `GET /api/modules`
+  - `GET /api/modules/{id}/chapitres`
+  - `GET /api/chapitres/{id}/theories`
+  - `GET /api/chapitres/{id}/exercices`
+
+#### Frontend
+- [ ] Components de navigation :
+  - `ModuleList.jsx`
+  - `ChapitreCard.jsx`
+  - `SidebarNavigation.jsx`
+- [ ] Pages de contenu :
+  - `ModulesPage.jsx`
+  - `ChapitrePage.jsx`
+- [ ] Service API pour le contenu
+
+---
+
+## 📅 Phase 2 : Core Features (Semaines 4-7)
+
+### Semaine 4 : Système de progression
+
+#### Backend
+- [ ] Models :
+  - `Progression.php`
+  - `TheorieLue.php`
+  - `ExerciceSoumis.php`
+- [ ] `ProgressionService` :
+  - Calcul de progression par chapitre
+  - Calcul de progression globale
+  - Tracking du temps passé
+- [ ] Controllers :
+  - `ProgressionController`
+- [ ] Endpoints :
+  - `GET /api/users/{id}/progression`
+  - `POST /api/progression/theory/{id}/mark-read`
+  - `GET /api/progression/chapter/{id}`
+
+#### Frontend
+- [ ] Components :
+  - `ProgressBar.jsx`
+  - `ChapterProgress.jsx`
+  - `ModuleProgress.jsx`
+- [ ] Hook `useProgression`
+- [ ] Mise à jour en temps réel de la progression
+
+### Semaine 5 : Système d'exercices
+
+#### Backend
+- [ ] `ExerciceService` :
+  - Validation du code soumis
+  - Exécution sandbox (exec PHP sécurisé)
+  - Tests unitaires automatiques
+- [ ] `ExerciceController` :
+  - `POST /api/exercices/{id}/submit`
+  - `GET /api/exercices/{id}/solutions`
+  - `GET /api/exercices/{id}/hints`
+- [ ] Système de notation et feedback
+
+#### Frontend
+- [ ] `CodeEditor` component :
+  - Syntax highlighting (Prism.js ou Monaco Editor)
+  - Auto-complétion basique
+  - Thème sombre/clair
+- [ ] Components :
+  - `ExercicePage.jsx`
+  - `TestResults.jsx`
+  - `HintSystem.jsx`
+- [ ] Sauvegarde automatique du code
+
+### Semaine 6 : Dashboard étudiant
+
+#### Backend
+- [ ] `DashboardService` :
+  - Statistiques de progression
+  - Historique d'activité
+  - Points et badges obtenus
+  - Temps total d'apprentissage
+- [ ] Endpoints :
+  - `GET /api/dashboard/stats`
+  - `GET /api/dashboard/activity`
+  - `GET /api/dashboard/achievements`
+
+#### Frontend
+- [ ] `DashboardPage.jsx` avec widgets :
+  - Progression globale (Chart.js pie/doughnut)
+  - Activité récente (timeline)
+  - Chapitres en cours
+  - Statistiques (cartes)
+- [ ] Graphiques avec Chart.js :
+  - Progression dans le temps (line chart)
+  - Exercices réussis/échoués (bar chart)
+  - Temps par module (radar chart)
+
+### Semaine 7 : Système de gamification
+
+#### Backend
+- [ ] Models :
+  - `Badge.php`
+  - `UserBadge.php`
+  - `Point.php`
+  - `Streak.php`
+- [ ] `GamificationService` :
+  - Attribution automatique de badges
+  - Calcul des points
+  - Gestion des séries (streaks)
+- [ ] Règles de gamification :
+  - Points par théorie lue
+  - Points par exercice réussi
+  - Bonus de série quotidienne
+  - Badges de progression
+
+#### Frontend
+- [ ] Components :
+  - `BadgeDisplay.jsx`
+  - `PointsCounter.jsx`
+  - `StreakTracker.jsx`
+  - `Leaderboard.jsx`
+- [ ] Notifications de récompenses
+- [ ] Page profil avec achievements
+
+---
+
+## 📅 Phase 3 : Features Avancées (Semaines 8-10)
+
+### Semaine 8 : Éditeur de code avancé
+
+#### Backend
+- [ ] Service d'exécution de code :
+  - Docker container PHP isolé
+  - Timeout et limites mémoire
+  - Gestion des erreurs
+- [ ] Sauvegarde des brouillons
+- [ ] Historique des soumissions
+
+#### Frontend
+- [ ] Intégration Monaco Editor complet :
+  - IntelliSense PHP
+  - Multi-fichiers
+  - Diff viewer pour solutions
+- [ ] Console de sortie
+- [ ] Débugger simple
+
+### Semaine 9 : Quiz et évaluations
+
+#### Backend
+- [ ] Models :
+  - `Quiz.php`
+  - `Question.php`
+  - `QuizResponse.php`
+- [ ] Système de quiz :
+  - QCM
+  - Questions code
+  - Validation automatique
+- [ ] Génération de certificats
+
+#### Frontend
+- [ ] `QuizPage.jsx`
+- [ ] Timer pour quiz chronométrés
+- [ ] Feedback instantané
+- [ ] Révision des erreurs
+
+### Semaine 10 : Administration
+
+#### Backend
+- [ ] `AdminController` :
+  - Gestion des utilisateurs
+  - CRUD contenu pédagogique
+  - Statistiques globales
+- [ ] Rôles et permissions
+
+#### Frontend
+- [ ] Dashboard admin :
+  - Gestion utilisateurs
+  - Éditeur de contenu WYSIWYG
+  - Analytics (taux de complétion, difficultés)
+  - Exports CSV
+
+---
+
+## 📅 Phase 4 : Optimisation & Déploiement (Semaines 11-12)
+
+### Semaine 11 : Optimisation
+
+#### Performance Backend
+- [ ] Cache Redis/Memcached :
+  - Cache des progressions
+  - Cache du contenu statique
+- [ ] Optimisation requêtes SQL
+- [ ] Pagination API
+- [ ] Rate limiting
+
+#### Performance Frontend
+- [ ] Code splitting React
+- [ ] Lazy loading des composants
+- [ ] Optimisation images
+- [ ] Service Worker pour offline
+- [ ] SSR/SSG pour SEO (Next.js migration optionnelle)
+
+### Semaine 12 : Déploiement et Tests
+
+#### Tests
+- [ ] Tests unitaires PHP (PHPUnit)
+- [ ] Tests API (Postman/Newman)
+- [ ] Tests React (Jest + React Testing Library)
+- [ ] Tests E2E (Cypress)
+
+#### CI/CD
+- [ ] GitHub Actions :
+  - Tests automatiques
+  - Build et déploiement
+  - Analyse de code (PHPStan)
+- [ ] Environnements :
+  - Développement
+  - Staging
+  - Production
+
+#### Déploiement
+- [ ] Backend :
+  - VPS ou hébergement PHP
+  - Configuration Apache/Nginx
+  - SSL/HTTPS
+  - Backup automatique BDD
+- [ ] Frontend :
+  - Vercel/Netlify ou même serveur
+  - CDN pour assets
+- [ ] Monitoring :
+  - Sentry pour les erreurs
+  - Analytics (Matomo/GA)
+  - Logs structurés
+
+---
+
+## 🚀 Phase 5 : Features Bonus (Post-lancement)
+
+### Fonctionnalités additionnelles
+- [ ] Mode collaboratif (pair programming)
+- [ ] Forum de discussion intégré
+- [ ] Système de mentorat
+- [ ] Challenges hebdomadaires
+- [ ] Intégration GitHub pour projets
+- [ ] Mode hors-ligne avec PWA
+- [ ] Application mobile React Native
+- [ ] Système de commentaires sur le code
+- [ ] Vidéos explicatives intégrées
+- [ ] Export PDF des progressions
+
+---
+
+## 📊 Métriques de Succès
+
+### KPIs Techniques
+- Temps de chargement < 2s
+- Uptime > 99.9%
+- Taux d'erreur < 0.1%
+- Score Lighthouse > 90
+
+### KPIs Pédagogiques
+- Taux de complétion des modules
+- Temps moyen par chapitre
+- Taux de réussite des exercices
+- Engagement quotidien
+
+### KPIs Utilisateur
+- Taux de rétention à 30 jours
+- NPS (Net Promoter Score)
+- Nombre d'exercices complétés/jour
+- Progression moyenne mensuelle
+
+---
+
+## 🛠 Stack Technique Finale
+
+### Backend
+- PHP 8.2+ POO
+- MySQL 8.0
+- JWT Authentication
+- Composer
+- PHPUnit
+- Redis (cache)
+
+### Frontend
+- React 18
+- Vite
+- React Router 6
+- Axios
+- Sass
+- Chart.js
+- Monaco Editor
+- React Query
+
+### DevOps
+- Docker
+- GitHub Actions
+- Apache/Nginx
+- Let's Encrypt SSL
+- Sentry
+- PM2 (process manager)
+
+---
+
+## 👥 Équipe Suggérée
+
+- **1 Lead Dev** : Architecture et supervision
+- **1 Backend Dev** : API et logique métier
+- **1 Frontend Dev** : Interface React
+- **1 DevOps** : Infrastructure et CI/CD (temps partiel)
+- **1 Designer UI/UX** : Maquettes et expérience (temps partiel)
+- **1 Testeur** : QA et tests (temps partiel)
+
+---
+
+## 💰 Budget Estimé
+
+### Développement (12 semaines)
+- Équipe : 35 000 - 50 000 €
+- Infrastructure année 1 : 1 200 - 2 400 €
+- Licences/outils : 500 - 1 000 €
+- **Total : 36 700 - 53 400 €**
+
+### Maintenance mensuelle
+- Hébergement : 50 - 200 €
+- Maintenance : 1 000 - 2 000 €
+- Évolutions : 2 000 - 4 000 €
+
+---
+
+## 🎯 Prochaines Étapes
+
+1. **Validation** de la roadmap avec l'équipe
+2. **Recrutement** ou attribution des ressources
+3. **Setup** environnement de développement
+4. **Sprint 0** : POC authentification + premier chapitre
+5. **Itérations** bi-hebdomadaires avec démos
+
+Cette roadmap est flexible et peut être ajustée selon les retours utilisateurs et les contraintes du projet.
