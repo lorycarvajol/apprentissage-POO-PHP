@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react';
 import { getChapitres, getTheories } from '../../services/contentService';
 import { createTheorie, updateTheorie, deleteTheorie } from '../../services/adminService';
+import Editor from '@monaco-editor/react';
+import '../../styles/Editor.css';
 
 const TheorieManager = () => {
   const [theories, setTheories] = useState([]);
   const [chapitres, setChapitres] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [showModal, setShowModal] = useState(false);
+  const [showEditor, setShowEditor] = useState(false);
   const [editingTheorie, setEditingTheorie] = useState(null);
   const [formData, setFormData] = useState({
     chapitre_id: '',
@@ -16,6 +18,7 @@ const TheorieManager = () => {
     estimated_time: ''
   });
   const [message, setMessage] = useState({ type: '', text: '' });
+  const [showPreview, setShowPreview] = useState(false);
 
   useEffect(() => {
     fetchData();
@@ -26,7 +29,7 @@ const TheorieManager = () => {
       setLoading(true);
       const [theoriesResponse, chapitresResponse] = await Promise.all([
         getTheories(),
-        getChapitres(false) // Inclure non publiés
+        getChapitres(false)
       ]);
       setTheories(theoriesResponse.theories || []);
       setChapitres(chapitresResponse.chapitres || []);
@@ -38,7 +41,7 @@ const TheorieManager = () => {
     }
   };
 
-  const handleOpenModal = (theorie = null) => {
+  const handleOpenEditor = (theorie = null) => {
     if (theorie) {
       setEditingTheorie(theorie);
       setFormData({
@@ -58,14 +61,38 @@ const TheorieManager = () => {
         estimated_time: ''
       });
     }
-    setShowModal(true);
+    setShowEditor(true);
     setMessage({ type: '', text: '' });
   };
 
-  const handleCloseModal = () => {
-    setShowModal(false);
-    setEditingTheorie(null);
-    setFormData({ chapitre_id: '', title: '', content: '', order_index: '', estimated_time: '' });
+  const handleCloseEditor = () => {
+    if (window.confirm('Êtes-vous sûr de vouloir fermer ? Les modifications non sauvegardées seront perdues.')) {
+      setShowEditor(false);
+      setEditingTheorie(null);
+      setFormData({ chapitre_id: '', title: '', content: '', order_index: '', estimated_time: '' });
+      setShowPreview(false);
+    }
+  };
+
+  const insertImageTemplate = (type) => {
+    const templates = {
+      simple: '<figure class="theory-image size-medium">\n  <img src="/images/module1-chap1/nom-image.png" alt="Description de l\'image" />\n  <figcaption>Légende de l\'image</figcaption>\n</figure>',
+      small: '<figure class="theory-image size-small">\n  <img src="/images/module1-chap1/nom-image.png" alt="Description" />\n  <figcaption>Légende</figcaption>\n</figure>',
+      large: '<figure class="theory-image size-large">\n  <img src="/images/module1-chap1/nom-image.png" alt="Description" />\n  <figcaption>Légende</figcaption>\n</figure>',
+      highlight: '<div class="image-highlight">\n  <figure>\n    <img src="/images/module1-chap1/nom-image.png" alt="Description importante" />\n    <figcaption>Image importante avec fond coloré</figcaption>\n  </figure>\n</div>',
+      sideBySide: '<div class="theory-images-row">\n  <figure>\n    <img src="/images/module1-chap1/image1.png" alt="Description 1" />\n    <figcaption>Légende image 1</figcaption>\n  </figure>\n  <figure>\n    <img src="/images/module1-chap1/image2.png" alt="Description 2" />\n    <figcaption>Légende image 2</figcaption>\n  </figure>\n</div>',
+      grid: '<div class="theory-image-grid">\n  <figure>\n    <img src="/images/module1-chap1/image1.png" alt="Description 1" />\n    <figcaption>Légende 1</figcaption>\n  </figure>\n  <figure>\n    <img src="/images/module1-chap1/image2.png" alt="Description 2" />\n    <figcaption>Légende 2</figcaption>\n  </figure>\n  <figure>\n    <img src="/images/module1-chap1/image3.png" alt="Description 3" />\n    <figcaption>Légende 3</figcaption>\n  </figure>\n</div>',
+      float: '<img src="/images/module1-chap1/nom-image.png" alt="Description" class="float-left" />\n<p>Votre texte continue à côté de l\'image...</p>\n<div class="clear"></div>',
+      codeBlock: '<pre><code class="language-php">\n<?php\n// Votre code PHP ici\nclass Example {\n    // ...\n}\n?>\n</code></pre>',
+      paragraph: '<p>Votre paragraphe ici...</p>',
+      heading: '<h3>Titre de section</h3>',
+      list: '<ul>\n  <li>Élément 1</li>\n  <li>Élément 2</li>\n  <li>Élément 3</li>\n</ul>'
+    };
+
+    const template = templates[type];
+    if (template) {
+      setFormData({ ...formData, content: formData.content + '\n\n' + template + '\n\n' });
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -85,7 +112,7 @@ const TheorieManager = () => {
         setMessage({ type: 'success', text: 'Théorie créée avec succès' });
       }
 
-      handleCloseModal();
+      setShowEditor(false);
       fetchData();
     } catch (error) {
       console.error('Erreur:', error);
@@ -117,11 +144,182 @@ const TheorieManager = () => {
     return <div style={{ textAlign: 'center', padding: '40px' }}><div className="spinner"></div></div>;
   }
 
+  // Fullscreen Editor View
+  if (showEditor) {
+    return (
+      <div className="fullscreen-editor">
+        <div className="editor-header">
+          <div className="editor-header-left">
+            <h2>{editingTheorie ? 'Modifier la théorie' : 'Nouvelle théorie'}</h2>
+            {editingTheorie && <span className="editor-id">ID: {editingTheorie.id}</span>}
+          </div>
+          <div className="editor-header-right">
+            <button
+              type="button"
+              className="btn btn-sm btn-secondary"
+              onClick={() => setShowPreview(!showPreview)}
+            >
+              {showPreview ? '👁️ Masquer preview' : '👁️ Voir preview'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-secondary"
+              onClick={handleCloseEditor}
+            >
+              ✕ Fermer
+            </button>
+          </div>
+        </div>
+
+        {message.text && (
+          <div className={`alert alert-${message.type}`} style={{ margin: '20px', marginBottom: 0 }}>
+            {message.text}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="editor-form">
+          <div className="editor-sidebar">
+            <div className="editor-sidebar-section">
+              <h3>Informations</h3>
+
+              <div className="form-group">
+                <label className="form-label">Chapitre *</label>
+                <select
+                  className="form-control"
+                  value={formData.chapitre_id}
+                  onChange={(e) => setFormData({ ...formData, chapitre_id: parseInt(e.target.value) })}
+                  required
+                >
+                  <option value="">Sélectionnez un chapitre</option>
+                  {chapitres.map((chapitre) => (
+                    <option key={chapitre.id} value={chapitre.id}>
+                      {chapitre.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Titre *</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  value={formData.title}
+                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                  required
+                  placeholder="Titre de la théorie"
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Ordre d'affichage *</label>
+                <input
+                  type="number"
+                  className="form-control"
+                  value={formData.order_index}
+                  onChange={(e) => setFormData({ ...formData, order_index: parseInt(e.target.value) })}
+                  required
+                  min="1"
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Temps estimé (min)</label>
+                <input
+                  type="number"
+                  className="form-control"
+                  value={formData.estimated_time}
+                  onChange={(e) => setFormData({ ...formData, estimated_time: parseInt(e.target.value) })}
+                  min="1"
+                  placeholder="15"
+                />
+              </div>
+            </div>
+
+            <div className="editor-sidebar-section">
+              <h3>Insérer</h3>
+
+              <div className="insert-buttons">
+                <button type="button" className="btn btn-sm btn-block" onClick={() => insertImageTemplate('heading')}>
+                  📝 Titre
+                </button>
+                <button type="button" className="btn btn-sm btn-block" onClick={() => insertImageTemplate('paragraph')}>
+                  📄 Paragraphe
+                </button>
+                <button type="button" className="btn btn-sm btn-block" onClick={() => insertImageTemplate('list')}>
+                  📋 Liste
+                </button>
+                <button type="button" className="btn btn-sm btn-block" onClick={() => insertImageTemplate('codeBlock')}>
+                  💻 Code PHP
+                </button>
+                <button type="button" className="btn btn-sm btn-block" onClick={() => insertImageTemplate('simple')}>
+                  🖼️ Image
+                </button>
+                <button type="button" className="btn btn-sm btn-block" onClick={() => insertImageTemplate('highlight')}>
+                  ⭐ Image valeur
+                </button>
+                <button type="button" className="btn btn-sm btn-block" onClick={() => insertImageTemplate('sideBySide')}>
+                  ↔️ 2 Images
+                </button>
+                <button type="button" className="btn btn-sm btn-block" onClick={() => insertImageTemplate('grid')}>
+                  ⊞ Grille images
+                </button>
+              </div>
+            </div>
+
+            <div className="editor-actions">
+              <button type="submit" className="btn btn-primary btn-block">
+                💾 {editingTheorie ? 'Mettre à jour' : 'Créer'}
+              </button>
+            </div>
+          </div>
+
+          <div className="editor-main">
+            <div className="editor-main-header">
+              <label className="form-label">Contenu HTML *</label>
+              <span className="editor-hint">Utilisez les boutons à gauche pour insérer du contenu</span>
+            </div>
+
+            <div className="monaco-wrapper">
+              <Editor
+                height="100%"
+                defaultLanguage="html"
+                value={formData.content}
+                onChange={(value) => setFormData({ ...formData, content: value || '' })}
+                theme="vs-dark"
+                options={{
+                  minimap: { enabled: false },
+                  fontSize: 14,
+                  lineNumbers: 'on',
+                  wordWrap: 'on',
+                  automaticLayout: true,
+                  scrollBeyondLastLine: false,
+                  formatOnPaste: true,
+                  formatOnType: true
+                }}
+              />
+            </div>
+          </div>
+
+          {showPreview && (
+            <div className="editor-preview">
+              <div className="editor-preview-header">
+                <h3>Aperçu</h3>
+              </div>
+              <div className="editor-preview-content theory-content" dangerouslySetInnerHTML={{ __html: formData.content }} />
+            </div>
+          )}
+        </form>
+      </div>
+    );
+  }
+
+  // List View
   return (
     <div>
       <div className="manager-header">
         <h2>Gestion des Théories</h2>
-        <button className="btn btn-primary" onClick={() => handleOpenModal()}>
+        <button className="btn btn-primary" onClick={() => handleOpenEditor()}>
           + Nouvelle Théorie
         </button>
       </div>
@@ -159,7 +357,7 @@ const TheorieManager = () => {
                   <div className="admin-table-actions">
                     <button
                       className="btn btn-sm btn-secondary"
-                      onClick={() => handleOpenModal(theorie)}
+                      onClick={() => handleOpenEditor(theorie)}
                     >
                       Modifier
                     </button>
@@ -175,93 +373,6 @@ const TheorieManager = () => {
             ))}
           </tbody>
         </table>
-      )}
-
-      {showModal && (
-        <div className="modal-overlay" onClick={handleCloseModal}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>{editingTheorie ? 'Modifier la théorie' : 'Nouvelle théorie'}</h3>
-            </div>
-
-            <form onSubmit={handleSubmit}>
-              <div className="modal-body">
-                <div className="form-group">
-                  <label className="form-label">Chapitre *</label>
-                  <select
-                    className="form-control"
-                    value={formData.chapitre_id}
-                    onChange={(e) => setFormData({ ...formData, chapitre_id: parseInt(e.target.value) })}
-                    required
-                  >
-                    <option value="">Sélectionnez un chapitre</option>
-                    {chapitres.map((chapitre) => (
-                      <option key={chapitre.id} value={chapitre.id}>
-                        {chapitre.title}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="form-group">
-                  <label className="form-label">Titre *</label>
-                  <input
-                    type="text"
-                    className="form-control"
-                    value={formData.title}
-                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                    required
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label className="form-label">Contenu *</label>
-                  <textarea
-                    className="form-control"
-                    style={{ minHeight: '300px' }}
-                    value={formData.content}
-                    onChange={(e) => setFormData({ ...formData, content: e.target.value })}
-                    required
-                    placeholder="Saisissez le contenu de la théorie..."
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label className="form-label">Ordre d'affichage *</label>
-                  <input
-                    type="number"
-                    className="form-control"
-                    value={formData.order_index}
-                    onChange={(e) => setFormData({ ...formData, order_index: parseInt(e.target.value) })}
-                    required
-                    min="1"
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label className="form-label">Temps estimé (en minutes)</label>
-                  <input
-                    type="number"
-                    className="form-control"
-                    value={formData.estimated_time}
-                    onChange={(e) => setFormData({ ...formData, estimated_time: parseInt(e.target.value) })}
-                    min="1"
-                    placeholder="Ex: 15"
-                  />
-                </div>
-              </div>
-
-              <div className="modal-footer">
-                <button type="button" className="btn btn-secondary" onClick={handleCloseModal}>
-                  Annuler
-                </button>
-                <button type="submit" className="btn btn-primary">
-                  {editingTheorie ? 'Mettre à jour' : 'Créer'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
       )}
     </div>
   );

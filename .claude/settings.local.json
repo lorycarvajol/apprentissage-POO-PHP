@@ -37,7 +37,10 @@
       "Bash(/c/wamp64/bin/php/php8.2.26/php.exe fix_chapitres.php)",
       "Bash(/c/wamp64/bin/php/php8.2.26/php.exe fix_all_data.php)",
       "Bash(/c/wamp64/bin/php/php8.2.26/php.exe fix_theories.php)",
-      "Bash(/c/wamp64/bin/php/php8.2.26/php.exe -r \"$data = json_decode(file_get_contents(''''php://stdin''''), true); echo ''''Chapitre: '''' . $data[''''chapitre''''][''''title''''] . PHP_EOL; echo ''''Description: '''' . $data[''''chapitre''''][''''description''''] . PHP_EOL; echo ''''Théories: '''' . count($data[''''theories'''']) . PHP_EOL; if (count($data[''''theories'''']) > 0) { echo ''''Théorie 1: '''' . $data[''''theories''''][0][''''title''''] . PHP_EOL; }\")"
+      "Bash(/c/wamp64/bin/php/php8.2.26/php.exe -r \"$data = json_decode(file_get_contents(''''php://stdin''''), true); echo ''''Chapitre: '''' . $data[''''chapitre''''][''''title''''] . PHP_EOL; echo ''''Description: '''' . $data[''''chapitre''''][''''description''''] . PHP_EOL; echo ''''Théories: '''' . count($data[''''theories'''']) . PHP_EOL; if (count($data[''''theories'''']) > 0) { echo ''''Théorie 1: '''' . $data[''''theories''''][0][''''title''''] . PHP_EOL; }\")",
+      "Bash(mv:*)",
+      "Bash(cp:*)",
+      "Bash(rm:*)"
     ],
     "deny": [],
     "ask": []
