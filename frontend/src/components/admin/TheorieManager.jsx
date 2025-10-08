@@ -19,10 +19,23 @@ const TheorieManager = () => {
   });
   const [message, setMessage] = useState({ type: '', text: '' });
   const [showPreview, setShowPreview] = useState(false);
+  const [previewWindow, setPreviewWindow] = useState(null);
+  const [editorRef, setEditorRef] = useState(null);
 
   useEffect(() => {
     fetchData();
   }, []);
+
+  // Envoyer les mises à jour du contenu vers la fenêtre de preview
+  useEffect(() => {
+    if (previewWindow && !previewWindow.closed && formData.content) {
+      previewWindow.postMessage({
+        type: 'PREVIEW_UPDATE',
+        content: formData.content,
+        title: formData.title || 'Aperçu'
+      }, window.location.origin);
+    }
+  }, [formData.content, formData.title, previewWindow]);
 
   const fetchData = async () => {
     try {
@@ -67,10 +80,57 @@ const TheorieManager = () => {
 
   const handleCloseEditor = () => {
     if (window.confirm('Êtes-vous sûr de vouloir fermer ? Les modifications non sauvegardées seront perdues.')) {
+      // Fermer la fenêtre de preview si elle est ouverte
+      if (previewWindow && !previewWindow.closed) {
+        previewWindow.close();
+      }
       setShowEditor(false);
       setEditingTheorie(null);
       setFormData({ chapitre_id: '', title: '', content: '', order_index: '', estimated_time: '' });
       setShowPreview(false);
+      setPreviewWindow(null);
+      setEditorRef(null);
+    }
+  };
+
+  const handleOpenPreviewWindow = () => {
+    // Si la fenêtre existe déjà et n'est pas fermée, la mettre au premier plan
+    if (previewWindow && !previewWindow.closed) {
+      previewWindow.focus();
+      return;
+    }
+
+    // Ouvrir une nouvelle fenêtre de preview
+    const width = 1200;
+    const height = 800;
+    const left = window.screenX + (window.outerWidth - width) / 2;
+    const top = window.screenY + (window.outerHeight - height) / 2;
+
+    const newWindow = window.open(
+      '/preview',
+      'preview',
+      `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`
+    );
+
+    if (newWindow) {
+      setPreviewWindow(newWindow);
+
+      // Envoyer le contenu initial quand la fenêtre est prête
+      const checkReady = setInterval(() => {
+        if (newWindow.closed) {
+          clearInterval(checkReady);
+          setPreviewWindow(null);
+        } else {
+          newWindow.postMessage({
+            type: 'PREVIEW_UPDATE',
+            content: formData.content,
+            title: formData.title || 'Aperçu'
+          }, window.location.origin);
+        }
+      }, 100);
+
+      // Arrêter de vérifier après 2 secondes
+      setTimeout(() => clearInterval(checkReady), 2000);
     }
   };
 
@@ -90,7 +150,29 @@ const TheorieManager = () => {
     };
 
     const template = templates[type];
-    if (template) {
+    if (template && editorRef) {
+      // Insérer à la position du curseur
+      const position = editorRef.getPosition();
+      const range = {
+        startLineNumber: position.lineNumber,
+        startColumn: position.column,
+        endLineNumber: position.lineNumber,
+        endColumn: position.column
+      };
+
+      editorRef.executeEdits('insert-template', [{
+        range: range,
+        text: '\n\n' + template + '\n\n'
+      }]);
+
+      // Mettre à jour le state avec le nouveau contenu
+      const newContent = editorRef.getValue();
+      setFormData({ ...formData, content: newContent });
+
+      // Mettre le focus sur l'éditeur
+      editorRef.focus();
+    } else if (template && !editorRef) {
+      // Fallback si l'éditeur n'est pas encore monté
       setFormData({ ...formData, content: formData.content + '\n\n' + template + '\n\n' });
     }
   };
@@ -160,6 +242,13 @@ const TheorieManager = () => {
               onClick={() => setShowPreview(!showPreview)}
             >
               {showPreview ? '👁️ Masquer preview' : '👁️ Voir preview'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-primary"
+              onClick={handleOpenPreviewWindow}
+            >
+              🪟 Ouvrir preview dans nouvelle fenêtre
             </button>
             <button
               type="button"
@@ -286,6 +375,7 @@ const TheorieManager = () => {
                 defaultLanguage="html"
                 value={formData.content}
                 onChange={(value) => setFormData({ ...formData, content: value || '' })}
+                onMount={(editor) => setEditorRef(editor)}
                 theme="vs-dark"
                 options={{
                   minimap: { enabled: false },

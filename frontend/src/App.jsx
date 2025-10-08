@@ -11,6 +11,7 @@ import ModulesPage from './pages/ModulesPage';
 import ModuleDetailPage from './pages/ModuleDetailPage';
 import ChapitrePage from './pages/ChapitrePage';
 import AdminPage from './pages/AdminPage';
+import PreviewPage from './pages/PreviewPage';
 import './App.css';
 
 function App() {
@@ -69,6 +70,9 @@ function App() {
               </AdminRoute>
             }
           />
+
+          {/* Route de prévisualisation (publique pour faciliter l'accès depuis la fenêtre admin) */}
+          <Route path="/preview" element={<PreviewPage />} />
 
           {/* Redirection par défaut */}
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
