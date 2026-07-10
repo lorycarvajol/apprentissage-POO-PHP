@@ -5,14 +5,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: var(--brand-gradient);
   padding: 20px;
 }
 
 .auth-card {
-  background: white;
+  background: var(--bg-card);
   border-radius: 12px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 10px 40px var(--shadow-md);
   padding: 40px;
   width: 100%;
   max-width: 500px;
@@ -24,13 +24,13 @@
 }
 
 .auth-header h1 {
-  color: #333;
+  color: var(--text-primary);
   margin: 0 0 10px 0;
   font-size: 28px;
 }
 
 .auth-header p {
-  color: #666;
+  color: var(--text-secondary);
   margin: 0;
   font-size: 14px;
 }
@@ -54,36 +54,72 @@
 }
 
 .form-group label {
-  color: #333;
+  color: var(--text-primary);
   font-size: 14px;
   font-weight: 500;
 }
 
 .form-group input {
   padding: 12px 15px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border-color);
   border-radius: 6px;
   font-size: 14px;
+  background: var(--bg-card);
+  color: var(--text-primary);
   transition: all 0.3s ease;
 }
 
 .form-group input:focus {
   outline: none;
-  border-color: #667eea;
+  border-color: var(--brand-start);
   box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
 }
 
 .form-group input.error {
-  border-color: #e74c3c;
+  border-color: var(--color-error-text);
 }
 
 .form-group input:disabled {
-  background-color: #f5f5f5;
+  background-color: var(--bg-subtle);
   cursor: not-allowed;
 }
 
+/* Password visibility toggle */
+.password-input-wrapper {
+  position: relative;
+  display: flex;
+}
+
+.password-input-wrapper input {
+  flex: 1;
+  padding-right: 44px;
+}
+
+.password-toggle-btn {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  padding: 6px 8px;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+
+.password-toggle-btn:hover {
+  color: var(--text-primary);
+}
+
+.password-toggle-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 .error-message {
-  color: #e74c3c;
+  color: var(--color-error-text);
   font-size: 12px;
   margin-top: 4px;
 }
@@ -96,22 +132,31 @@
 }
 
 .alert-error {
-  background-color: #fee;
-  color: #c33;
-  border: 1px solid #fcc;
+  background-color: var(--color-error-bg);
+  color: var(--color-error-text);
+  border: 1px solid var(--color-error-text);
 }
 
 .alert-success {
-  background-color: #d4edda;
-  color: #155724;
-  border: 1px solid #c3e6cb;
+  background-color: var(--color-success-bg);
+  color: var(--color-success-text);
+  border: 1px solid var(--color-success-text);
+}
+
+.alert-warning {
+  background-color: var(--color-warning-bg);
+  color: var(--color-warning-text);
+  border: 1px solid var(--color-warning-text);
 }
 
 /* Form Options (Remember me + Forgot password) */
 .form-options {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
+  width: 100%;
   margin: -10px 0 10px 0;
 }
 
@@ -121,7 +166,7 @@
   gap: 8px;
   cursor: pointer;
   font-size: 14px;
-  color: #666;
+  color: var(--text-secondary);
 }
 
 .checkbox-label input[type="checkbox"] {
@@ -135,7 +180,7 @@
 }
 
 .forgot-link {
-  color: #667eea;
+  color: var(--brand-start);
   text-decoration: none;
   font-size: 14px;
   font-weight: 500;
@@ -152,7 +197,7 @@
 
 .strength-bar {
   height: 4px;
-  background-color: #e0e0e0;
+  background-color: var(--border-color);
   border-radius: 2px;
   overflow: hidden;
   margin-bottom: 6px;
@@ -181,7 +226,7 @@
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: var(--brand-gradient);
   color: white;
 }
 
@@ -204,17 +249,17 @@
   text-align: center;
   margin-top: 25px;
   padding-top: 25px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--border-color);
 }
 
 .auth-footer p {
-  color: #666;
+  color: var(--text-secondary);
   font-size: 14px;
   margin: 0;
 }
 
 .auth-footer a {
-  color: #667eea;
+  color: var(--brand-start);
   text-decoration: none;
   font-weight: 500;
 }
@@ -236,8 +281,8 @@
 .spinner {
   width: 50px;
   height: 50px;
-  border: 4px solid #f3f3f3;
-  border-top: 4px solid #667eea;
+  border: 4px solid var(--bg-subtle);
+  border-top: 4px solid var(--brand-start);
   border-radius: 50%;
   animation: spin 1s linear infinite;
 }

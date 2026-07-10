@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import api from '../services/api';
+import PasswordInput from '../components/common/PasswordInput';
 import '../styles/Auth.css';
 
 const LoginPage = () => {
@@ -9,6 +11,9 @@ const LoginPage = () => {
   const [rememberMe, setRememberMe] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  const [remainingAttempts, setRemainingAttempts] = useState(null);
+  const [emailNotVerified, setEmailNotVerified] = useState(false);
+  const [resendMessage, setResendMessage] = useState('');
 
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -16,6 +21,9 @@ const LoginPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setRemainingAttempts(null);
+    setEmailNotVerified(false);
+    setResendMessage('');
     setIsLoading(true);
 
     const result = await login(identifier, password, rememberMe);
@@ -24,9 +32,20 @@ const LoginPage = () => {
       navigate('/dashboard');
     } else {
       setError(result.error);
+      setRemainingAttempts(result.remainingAttempts);
+      setEmailNotVerified(result.emailNotVerified);
     }
 
     setIsLoading(false);
+  };
+
+  const handleResendVerification = async () => {
+    try {
+      const response = await api.post('/auth/resend-verification', { email: identifier });
+      setResendMessage(response.data.message);
+    } catch {
+      setResendMessage('Une erreur est survenue');
+    }
   };
 
   return (
@@ -40,6 +59,29 @@ const LoginPage = () => {
         {error && (
           <div className="alert alert-error">
             {error}
+            {typeof remainingAttempts === 'number' && (
+              <div style={{ marginTop: '6px', fontSize: '13px' }}>
+                Tentatives restantes avant blocage : {remainingAttempts}
+              </div>
+            )}
+            {emailNotVerified && (
+              <div style={{ marginTop: '6px', fontSize: '13px' }}>
+                <button
+                  type="button"
+                  onClick={handleResendVerification}
+                  className="forgot-link"
+                  style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', textDecoration: 'underline' }}
+                >
+                  Renvoyer l'email de vérification
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {resendMessage && (
+          <div className="alert alert-success">
+            {resendMessage}
           </div>
         )}
 
@@ -59,8 +101,7 @@ const LoginPage = () => {
 
           <div className="form-group">
             <label htmlFor="password">Mot de passe</label>
-            <input
-              type="password"
+            <PasswordInput
               id="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}

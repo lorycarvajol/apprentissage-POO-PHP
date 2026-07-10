@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Config\Database;
 use App\Config\JwtConfig;
 use App\Models\User;
 use Exception;
@@ -9,7 +10,9 @@ use Exception;
 class AuthService
 {
     /**
-     * Inscrire un nouvel utilisateur
+     * Inscrire un nouvel utilisateur.
+     * Le compte est créé non vérifié : aucun token n'est délivré tant que
+     * l'email n'a pas été confirmé (voir EmailVerificationService).
      */
     public static function register(array $data): array
     {
@@ -42,7 +45,7 @@ class AuthService
         $user = new User();
         $user->setUsername($data['username'])
             ->setEmail($data['email'])
-            ->setPassword(password_hash($data['password'], PASSWORD_BCRYPT))
+            ->setPassword(password_hash($data['password'], PASSWORD_DEFAULT))
             ->setFirstName($data['first_name'] ?? null)
             ->setLastName($data['last_name'] ?? null);
 
@@ -53,14 +56,23 @@ class AuthService
             ];
         }
 
-        // Générer le token JWT
-        $token = self::generateToken($user);
+        $verificationToken = EmailVerificationService::createVerificationToken($user->getId());
+        $verificationUrl = ($_ENV['FRONTEND_URL'] ?? '') . '/verify-email?token=' . $verificationToken;
 
-        return [
+        MailerService::sendVerificationEmail($user->getEmail(), $user->getUsername(), $verificationUrl);
+
+        $result = [
             'success' => true,
+            'message' => 'Inscription réussie. Vérifiez votre email pour activer votre compte.',
             'user' => $user->toArray(),
-            'token' => $token
         ];
+
+        if (($_ENV['APP_DEBUG'] ?? 'false') === 'true') {
+            $result['verification_token'] = $verificationToken; // ATTENTION: À retirer en production
+            $result['verification_url'] = $verificationUrl;
+        }
+
+        return $result;
     }
 
     /**
@@ -68,6 +80,17 @@ class AuthService
      */
     public static function login(string $identifier, string $password, bool $rememberMe = false): array
     {
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+
+        // Limiter par IP en premier : protège même contre les tentatives sur
+        // des identifiants qui n'existent pas (énumération, credential stuffing)
+        if (RateLimitService::isIpLocked($ip)) {
+            return [
+                'success' => false,
+                'error' => 'Trop de tentatives depuis cette adresse. Veuillez réessayer plus tard.'
+            ];
+        }
+
         // Chercher l'utilisateur par email ou username
         $user = User::findByEmail($identifier);
         if (!$user) {
@@ -76,6 +99,7 @@ class AuthService
 
         // Vérifier si l'utilisateur existe
         if (!$user) {
+            RateLimitService::logLoginAttempt(null, 'failed', 'Unknown identifier');
             return [
                 'success' => false,
                 'error' => 'Identifiants incorrects'
@@ -120,6 +144,16 @@ class AuthService
             ];
         }
 
+        // Vérifier si l'email a été confirmé
+        if (!$user->isEmailVerified()) {
+            RateLimitService::logLoginAttempt($user->getId(), 'failed', 'Email not verified');
+            return [
+                'success' => false,
+                'error' => 'Veuillez vérifier votre adresse email avant de vous connecter',
+                'email_not_verified' => true
+            ];
+        }
+
         // Connexion réussie - réinitialiser les tentatives
         RateLimitService::resetAttempts($user->getId());
         RateLimitService::logLoginAttempt($user->getId(), 'success');
@@ -127,20 +161,18 @@ class AuthService
         // Mettre à jour la dernière connexion
         $user->updateLastLogin();
 
-        // Générer le token JWT
+        // Générer le token JWT (courte durée) et le refresh token (cookie httpOnly)
         $token = self::generateToken($user);
-
-        // Générer un token "remember me" si demandé
-        $rememberToken = null;
-        if ($rememberMe) {
-            $rememberToken = RememberMeService::createToken($user->getId());
-        }
+        $refresh = RefreshTokenService::issue($user->getId(), $rememberMe);
 
         return [
             'success' => true,
             'user' => $user->toArray(),
             'token' => $token,
-            'remember_token' => $rememberToken
+            'expires_in' => JwtConfig::getExpirationSeconds(),
+            'refresh_token' => $refresh['token'],
+            'refresh_ttl_seconds' => $refresh['ttl_seconds'],
+            'remember' => $rememberMe,
         ];
     }
 
@@ -256,22 +288,77 @@ class AuthService
     }
 
     /**
-     * Rafraîchir le token
+     * Rafraîchir une session à partir du refresh token (cookie httpOnly).
+     * Fait tourner le refresh token (rotation) et émet un nouvel access token.
      */
-    public static function refreshToken(string $token): ?string
+    public static function refreshSession(string $rawRefreshToken): ?array
     {
-        $payload = self::verifyToken($token);
+        $rotated = RefreshTokenService::rotate($rawRefreshToken);
 
-        if (!$payload) {
+        if (!$rotated) {
             return null;
         }
 
-        $user = User::findById($payload['user_id']);
+        /** @var User $user */
+        $user = $rotated['user'];
 
-        if (!$user || !$user->isActive()) {
+        if (!$user->isActive() || !$user->isEmailVerified()) {
+            RefreshTokenService::revokeAllForUser($user->getId());
             return null;
         }
 
-        return self::generateToken($user);
+        return [
+            'user' => $user->toArray(),
+            'token' => self::generateToken($user),
+            'expires_in' => JwtConfig::getExpirationSeconds(),
+            'refresh_token' => $rotated['token'],
+            'refresh_ttl_seconds' => $rotated['ttl_seconds'],
+            'remember' => $rotated['remember'],
+        ];
+    }
+
+    /**
+     * Exporter toutes les données personnelles d'un utilisateur (droit à la
+     * portabilité RGPD) : profil, progression, points, streak, badges,
+     * théories lues et exercices soumis.
+     */
+    public static function exportUserData(User $user): array
+    {
+        $pdo = Database::getConnection();
+        $userId = $user->getId();
+
+        $fetchAll = function (string $sql) use ($pdo, $userId) {
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute(['user_id' => $userId]);
+            return $stmt->fetchAll();
+        };
+
+        return [
+            'exported_at' => date('c'),
+            'profil' => $user->toArray(),
+            'progression' => $fetchAll(
+                "SELECT chapitre_id, total_theories, theories_completed, total_exercices,
+                        exercices_completed, completion_percentage, time_spent, started_at, completed_at
+                 FROM progression WHERE user_id = :user_id"
+            ),
+            'points' => $fetchAll(
+                "SELECT points, reason, reference_type, reference_id, earned_at
+                 FROM points WHERE user_id = :user_id"
+            ),
+            'streak' => $fetchAll(
+                "SELECT current_streak, longest_streak, last_activity_date
+                 FROM streaks WHERE user_id = :user_id"
+            ),
+            'badges' => $fetchAll(
+                "SELECT badge_id, earned_at FROM user_badges WHERE user_id = :user_id"
+            ),
+            'theories_lues' => $fetchAll(
+                "SELECT theorie_id, time_spent, completed_at FROM theorie_lue WHERE user_id = :user_id"
+            ),
+            'exercices_soumis' => $fetchAll(
+                "SELECT exercice_id, submitted_code, is_correct, points_earned, attempt_number, time_spent, submitted_at
+                 FROM exercice_soumis WHERE user_id = :user_id"
+            ),
+        ];
     }
 }

@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { getChapitreWithContent } from '../services/contentService';
 import SidebarNavigation from '../components/content/SidebarNavigation';
 import MainLayout from '../components/layout/MainLayout';
+import ExerciceSolver from '../components/content/ExerciceSolver';
 import '../styles/Content.css';
 
 const ChapitrePage = () => {
@@ -12,6 +13,7 @@ const ChapitrePage = () => {
   const [exercices, setExercices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [activeExercice, setActiveExercice] = useState(null);
 
   useEffect(() => {
     fetchChapitre();
@@ -34,6 +36,15 @@ const ChapitrePage = () => {
       setLoading(false);
     }
   };
+
+  if (activeExercice) {
+    return (
+      <ExerciceSolver
+        exercice={activeExercice}
+        onClose={() => setActiveExercice(null)}
+      />
+    );
+  }
 
   if (loading) {
     return (
@@ -181,7 +192,11 @@ const ChapitrePage = () => {
                       </div>
                     )}
 
-                    <button className="btn btn-primary btn-block">
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-block"
+                      onClick={() => setActiveExercice(exercice)}
+                    >
                       Commencer l'exercice →
                     </button>
                   </div>

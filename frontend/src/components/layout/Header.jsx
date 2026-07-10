@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import ThemeToggle from '../common/ThemeToggle';
 import '../../styles/Layout.css';
 
 const Header = () => {
@@ -59,12 +60,13 @@ const Header = () => {
 
         {/* User Menu */}
         <div className="header-user">
+          <ThemeToggle />
           {user && (
             <>
-              <div className="user-info">
+              <Link to="/compte" className="user-info" title="Mon compte">
                 <span className="user-avatar">{user.username.charAt(0).toUpperCase()}</span>
                 <span className="user-name">{user.username}</span>
-              </div>
+              </Link>
               <button onClick={handleLogout} className="btn-logout">
                 Déconnexion
               </button>

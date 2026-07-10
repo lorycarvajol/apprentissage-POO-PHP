@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { getModules } from '../services/contentService';
+import api from '../services/api';
 import MainLayout from '../components/layout/MainLayout';
 import '../styles/Dashboard.css';
 
@@ -9,9 +10,11 @@ const DashboardPage = () => {
   const { user } = useAuth();
   const [modules, setModules] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState({ total_points: 0, exercices_completed: 0, time_spent_minutes: 0 });
 
   useEffect(() => {
     fetchModules();
+    fetchStats();
   }, []);
 
   const fetchModules = async () => {
@@ -23,6 +26,20 @@ const DashboardPage = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const fetchStats = async () => {
+    try {
+      const response = await api.get('/dashboard/stats');
+      setStats(response.data);
+    } catch (error) {
+      console.error('Erreur lors du chargement des statistiques:', error);
+    }
+  };
+
+  const formatTimeSpent = (minutes) => {
+    if (minutes < 60) return `${minutes}min`;
+    return `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, '0')}`;
   };
 
   const formatDate = (dateString) => {
@@ -58,7 +75,7 @@ const DashboardPage = () => {
           <div className="stat-card">
             <div className="stat-icon">⏱️</div>
             <div className="stat-content">
-              <h3>0h</h3>
+              <h3>{formatTimeSpent(stats.time_spent_minutes)}</h3>
               <p>Temps d'apprentissage</p>
             </div>
           </div>
@@ -66,7 +83,7 @@ const DashboardPage = () => {
           <div className="stat-card">
             <div className="stat-icon">✅</div>
             <div className="stat-content">
-              <h3>0</h3>
+              <h3>{stats.exercices_completed}</h3>
               <p>Exercices complétés</p>
             </div>
           </div>
@@ -74,7 +91,7 @@ const DashboardPage = () => {
           <div className="stat-card">
             <div className="stat-icon">⭐</div>
             <div className="stat-content">
-              <h3>0</h3>
+              <h3>{stats.total_points}</h3>
               <p>Points gagnés</p>
             </div>
           </div>

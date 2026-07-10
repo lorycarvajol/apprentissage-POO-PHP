@@ -1,35 +1,35 @@
 .preview-page {
   min-height: 100vh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: var(--brand-gradient);
   padding: 20px;
 }
 
 .preview-header {
-  background: white;
+  background: var(--bg-card);
   border-radius: 12px;
   padding: 24px;
   margin-bottom: 24px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 6px var(--shadow-md);
 }
 
 .preview-header h1 {
   margin: 0 0 8px 0;
-  color: #2d3748;
+  color: var(--text-primary);
   font-size: 28px;
 }
 
 .preview-notice {
   margin: 0;
-  color: #718096;
+  color: var(--text-secondary);
   font-size: 14px;
   font-style: italic;
 }
 
 .theory-container {
-  background: white;
+  background: var(--bg-card);
   border-radius: 12px;
   padding: 32px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 6px var(--shadow-md);
   min-height: 400px;
 }
 
@@ -39,7 +39,7 @@
   align-items: center;
   justify-content: center;
   min-height: 400px;
-  color: #a0aec0;
+  color: var(--text-muted);
 }
 
 .preview-empty p {
@@ -49,7 +49,7 @@
 
 .preview-empty .text-muted {
   font-size: 14px;
-  color: #cbd5e0;
+  color: var(--text-muted);
 }
 
 /* Surcharge pour les images dans la preview */

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import api from '../services/api';
+import PasswordInput from '../components/common/PasswordInput';
 import '../styles/Auth.css';
 
 const ResetPasswordPage = () => {
@@ -119,8 +120,7 @@ const ResetPasswordPage = () => {
         <form onSubmit={handleSubmit} className="auth-form">
           <div className="form-group">
             <label htmlFor="password">Nouveau mot de passe</label>
-            <input
-              type="password"
+            <PasswordInput
               id="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -148,8 +148,7 @@ const ResetPasswordPage = () => {
 
           <div className="form-group">
             <label htmlFor="passwordConfirmation">Confirmer le mot de passe</label>
-            <input
-              type="password"
+            <PasswordInput
               id="passwordConfirmation"
               value={passwordConfirmation}
               onChange={(e) => setPasswordConfirmation(e.target.value)}

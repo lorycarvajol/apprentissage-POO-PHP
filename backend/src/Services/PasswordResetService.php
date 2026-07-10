@@ -45,19 +45,20 @@ class PasswordResetService
             );
 
             $stmt->execute([
-                'token' => $token,
+                'token' => hash('sha256', $token),
                 'expires_at' => $expiresAt,
                 'id' => $user->getId()
             ]);
 
-            // TODO: Envoyer un email avec le lien de réinitialisation
-            // Pour le développement, on retourne le token
-            if ($_ENV['APP_DEBUG'] === 'true') {
+            $resetUrl = ($_ENV['FRONTEND_URL'] ?? '') . '/reset-password?token=' . $token;
+            MailerService::sendPasswordResetEmail($user->getEmail(), $user->getUsername(), $resetUrl);
+
+            if (($_ENV['APP_DEBUG'] ?? 'false') === 'true') {
                 return [
                     'success' => true,
                     'message' => 'Lien de réinitialisation généré',
                     'token' => $token, // ATTENTION: À retirer en production
-                    'reset_url' => $_ENV['FRONTEND_URL'] . '/reset-password?token=' . $token
+                    'reset_url' => $resetUrl
                 ];
             }
 
@@ -88,7 +89,7 @@ class PasswordResetService
                 AND reset_token_expires_at > NOW()"
             );
 
-            $stmt->execute(['token' => $token]);
+            $stmt->execute(['token' => hash('sha256', $token)]);
             $data = $stmt->fetch();
 
             if (!$data) {
@@ -128,7 +129,7 @@ class PasswordResetService
 
         try {
             $pdo = Database::getConnection();
-            $hashedPassword = password_hash($newPassword, PASSWORD_BCRYPT);
+            $hashedPassword = password_hash($newPassword, PASSWORD_DEFAULT);
 
             $stmt = $pdo->prepare(
                 "UPDATE users
@@ -144,6 +145,9 @@ class PasswordResetService
                 'password' => $hashedPassword,
                 'id' => $user->getId()
             ]);
+
+            // Un changement de mot de passe invalide toutes les sessions existantes
+            RefreshTokenService::revokeAllForUser($user->getId());
 
             return [
                 'success' => true,

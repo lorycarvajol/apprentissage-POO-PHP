@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
+import PasswordInput from '../components/common/PasswordInput';
 import '../styles/Auth.css';
 
 const RegisterPage = () => {
@@ -17,9 +18,10 @@ const RegisterPage = () => {
   const [errors, setErrors] = useState({});
   const [passwordStrength, setPasswordStrength] = useState(0);
   const [strengthMessage, setStrengthMessage] = useState('');
+  const [registered, setRegistered] = useState(null);
+  const [consentAccepted, setConsentAccepted] = useState(false);
 
   const { register } = useAuth();
-  const navigate = useNavigate();
 
   // Vérifier la force du mot de passe en temps réel
   useEffect(() => {
@@ -82,13 +84,45 @@ const RegisterPage = () => {
     const result = await register(formData);
 
     if (result.success) {
-      navigate('/dashboard');
+      setRegistered(result);
     } else {
       setErrors(result.errors);
     }
 
     setIsLoading(false);
   };
+
+  if (registered) {
+    return (
+      <div className="auth-container">
+        <div className="auth-card">
+          <div className="auth-header">
+            <h1>Vérifiez votre email</h1>
+            <p>{registered.message}</p>
+          </div>
+
+          <div className="alert alert-success">
+            Un lien de vérification a été envoyé à votre adresse email. Cliquez dessus pour activer votre compte avant de vous connecter.
+            {registered.verificationUrl && (
+              <div style={{ marginTop: '10px', fontSize: '12px' }}>
+                <strong>Mode développement:</strong>
+                <br />
+                <Link to={registered.verificationUrl.replace(/^.*\/verify-email/, '/verify-email')}>
+                  Cliquez ici pour vérifier votre email
+                </Link>
+              </div>
+            )}
+          </div>
+
+          <div className="auth-footer">
+            <p>
+              <Link to="/login">Retour à la connexion</Link>
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="auth-container">
@@ -171,8 +205,7 @@ const RegisterPage = () => {
 
           <div className="form-group">
             <label htmlFor="password">Mot de passe *</label>
-            <input
-              type="password"
+            <PasswordInput
               id="password"
               name="password"
               value={formData.password}
@@ -205,8 +238,7 @@ const RegisterPage = () => {
 
           <div className="form-group">
             <label htmlFor="password_confirmation">Confirmer le mot de passe *</label>
-            <input
-              type="password"
+            <PasswordInput
               id="password_confirmation"
               name="password_confirmation"
               value={formData.password_confirmation}
@@ -221,10 +253,26 @@ const RegisterPage = () => {
             )}
           </div>
 
+          <div className="form-group">
+            <label className="checkbox-label">
+              <input
+                type="checkbox"
+                checked={consentAccepted}
+                onChange={(e) => setConsentAccepted(e.target.checked)}
+                disabled={isLoading}
+                required
+              />
+              <span>
+                J'accepte les <Link to="/cgu" target="_blank">CGU</Link> et la{' '}
+                <Link to="/politique-confidentialite" target="_blank">politique de confidentialité</Link>
+              </span>
+            </label>
+          </div>
+
           <button
             type="submit"
             className="btn btn-primary btn-block"
-            disabled={isLoading}
+            disabled={isLoading || !consentAccepted}
           >
             {isLoading ? 'Inscription...' : 'S\'inscrire'}
           </button>

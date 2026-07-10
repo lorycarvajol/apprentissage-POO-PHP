@@ -25,7 +25,10 @@ class Database
                     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                     PDO::ATTR_EMULATE_PREPARES => false,
-                    PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci"
+                    // time_zone='+00:00' aligne l'horloge MySQL sur celle de PHP (UTC par défaut) :
+                    // sans ça, NOW() et les expirations calculées côté PHP (reset token, refresh
+                    // token, verrouillage de compte) dérivent selon le fuseau système du serveur MySQL.
+                    PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci, time_zone = '+00:00'"
                 ]);
             } catch (PDOException $e) {
                 throw new PDOException("Database connection failed: " . $e->getMessage());

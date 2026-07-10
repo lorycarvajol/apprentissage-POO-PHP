@@ -8,6 +8,8 @@ use App\Controllers\AuthController;
 use App\Controllers\ModuleController;
 use App\Controllers\ChapitreController;
 use App\Controllers\TheorieController;
+use App\Controllers\ExerciceController;
+use App\Controllers\DashboardController;
 use App\Middleware\AuthMiddleware;
 use Dotenv\Dotenv;
 
@@ -56,8 +58,12 @@ $router->group('api/auth', function($router) {
     $router->post('logout', [AuthController::class, 'logout']);
     $router->post('refresh', [AuthController::class, 'refresh']);
     $router->get('me', [AuthController::class, 'me']);
+    $router->get('me/export', [AuthController::class, 'exportData']);
+    $router->delete('me', [AuthController::class, 'deleteAccount']);
     $router->post('forgot-password', [AuthController::class, 'forgotPassword']);
     $router->post('reset-password', [AuthController::class, 'resetPassword']);
+    $router->post('verify-email', [AuthController::class, 'verifyEmail']);
+    $router->post('resend-verification', [AuthController::class, 'resendVerification']);
     $router->post('check-password-strength', [AuthController::class, 'checkPasswordStrength']);
 });
 
@@ -70,9 +76,18 @@ $router->group('api/modules', function($router) {
     $router->get('', [ModuleController::class, 'index']);
     $router->get('{id}', [ModuleController::class, 'show']);
     $router->get('{id}/chapitres', [ModuleController::class, 'showWithChapitres']);
-    $router->post('', [ModuleController::class, 'store']);
-    $router->put('{id}', [ModuleController::class, 'update']);
-    $router->delete('{id}', [ModuleController::class, 'destroy']);
+    $router->post('', function() {
+        if (!AuthMiddleware::requireAdmin()) return;
+        ModuleController::store();
+    });
+    $router->put('{id}', function($id) {
+        if (!AuthMiddleware::requireAdmin()) return;
+        ModuleController::update($id);
+    });
+    $router->delete('{id}', function($id) {
+        if (!AuthMiddleware::requireAdmin()) return;
+        ModuleController::destroy($id);
+    });
 });
 
 // Routes chapitres
@@ -82,18 +97,46 @@ $router->group('api/chapitres', function($router) {
     $router->get('{id}/theories', [ChapitreController::class, 'showWithTheories']);
     $router->get('{id}/exercices', [ChapitreController::class, 'showWithExercices']);
     $router->get('{id}/content', [ChapitreController::class, 'showWithContent']);
-    $router->post('', [ChapitreController::class, 'store']);
-    $router->put('{id}', [ChapitreController::class, 'update']);
-    $router->delete('{id}', [ChapitreController::class, 'destroy']);
+    $router->post('', function() {
+        if (!AuthMiddleware::requireAdmin()) return;
+        ChapitreController::store();
+    });
+    $router->put('{id}', function($id) {
+        if (!AuthMiddleware::requireAdmin()) return;
+        ChapitreController::update($id);
+    });
+    $router->delete('{id}', function($id) {
+        if (!AuthMiddleware::requireAdmin()) return;
+        ChapitreController::destroy($id);
+    });
 });
 
 // Routes theories
 $router->group('api/theories', function($router) {
     $router->get('', [TheorieController::class, 'index']);
     $router->get('{id}', [TheorieController::class, 'show']);
-    $router->post('', [TheorieController::class, 'store']);
-    $router->put('{id}', [TheorieController::class, 'update']);
-    $router->delete('{id}', [TheorieController::class, 'destroy']);
+    $router->post('', function() {
+        if (!AuthMiddleware::requireAdmin()) return;
+        TheorieController::store();
+    });
+    $router->put('{id}', function($id) {
+        if (!AuthMiddleware::requireAdmin()) return;
+        TheorieController::update($id);
+    });
+    $router->delete('{id}', function($id) {
+        if (!AuthMiddleware::requireAdmin()) return;
+        TheorieController::destroy($id);
+    });
+});
+
+// Routes exercices
+$router->group('api/exercices', function($router) {
+    $router->post('{id}/submit', [ExerciceController::class, 'submit']);
+});
+
+// Routes dashboard
+$router->group('api/dashboard', function($router) {
+    $router->get('stats', [DashboardController::class, 'stats']);
 });
 
 // ================================================================
@@ -113,7 +156,9 @@ $router->get('', function() {
                 'me' => 'GET /api/auth/me',
                 'refresh' => 'POST /api/auth/refresh',
                 'forgot-password' => 'POST /api/auth/forgot-password',
-                'reset-password' => 'POST /api/auth/reset-password'
+                'reset-password' => 'POST /api/auth/reset-password',
+                'verify-email' => 'POST /api/auth/verify-email',
+                'resend-verification' => 'POST /api/auth/resend-verification'
             ],
             'modules' => [
                 'list' => 'GET /api/modules',

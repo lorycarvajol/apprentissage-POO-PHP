@@ -3,14 +3,45 @@
 namespace App\Controllers;
 
 use App\Services\AuthService;
+use App\Services\EmailVerificationService;
 use App\Services\PasswordResetService;
+use App\Services\RefreshTokenService;
 use App\Helpers\Response;
 
 class AuthController
 {
+    private const REFRESH_COOKIE_NAME = 'refresh_token';
+    private const REFRESH_COOKIE_PATH = '/api/auth';
+
+    /**
+     * Poser le cookie httpOnly contenant le refresh token.
+     */
+    private static function setRefreshCookie(string $token, int $ttlSeconds, bool $remember): void
+    {
+        setcookie(self::REFRESH_COOKIE_NAME, $token, [
+            // Cookie de session (expire à la fermeture du navigateur) si "remember me" n'est pas coché
+            'expires' => $remember ? time() + $ttlSeconds : 0,
+            'path' => self::REFRESH_COOKIE_PATH,
+            'secure' => ($_ENV['APP_ENV'] ?? 'development') === 'production',
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+    }
+
+    private static function clearRefreshCookie(): void
+    {
+        setcookie(self::REFRESH_COOKIE_NAME, '', [
+            'expires' => time() - 3600,
+            'path' => self::REFRESH_COOKIE_PATH,
+            'secure' => ($_ENV['APP_ENV'] ?? 'development') === 'production',
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+    }
+
     /**
      * POST /api/auth/register
-     * Inscription d'un nouvel utilisateur
+     * Inscription d'un nouvel utilisateur (email à vérifier avant connexion)
      */
     public static function register(): void
     {
@@ -28,11 +59,17 @@ class AuthController
             return;
         }
 
-        Response::success([
-            'message' => 'Inscription réussie',
+        $response = [
+            'message' => $result['message'],
             'user' => $result['user'],
-            'token' => $result['token']
-        ], 201);
+        ];
+
+        if (isset($result['verification_token'])) {
+            $response['verification_token'] = $result['verification_token'];
+            $response['verification_url'] = $result['verification_url'];
+        }
+
+        Response::success($response, 201);
     }
 
     /**
@@ -48,7 +85,7 @@ class AuthController
             return;
         }
 
-        $rememberMe = $data['remember_me'] ?? false;
+        $rememberMe = (bool)($data['remember_me'] ?? false);
         $result = AuthService::login($data['identifier'], $data['password'], $rememberMe);
 
         if (!$result['success']) {
@@ -56,35 +93,44 @@ class AuthController
             return;
         }
 
+        self::setRefreshCookie($result['refresh_token'], $result['refresh_ttl_seconds'], $rememberMe);
+
         Response::success([
             'message' => 'Connexion réussie',
             'user' => $result['user'],
             'token' => $result['token'],
-            'remember_token' => $result['remember_token'] ?? null
+            'expires_in' => $result['expires_in'],
         ], 200);
     }
 
     /**
      * POST /api/auth/refresh
-     * Rafraîchir le token JWT
+     * Émettre un nouvel access token à partir du refresh token (cookie httpOnly)
      */
     public static function refresh(): void
     {
-        $token = AuthService::extractTokenFromHeader();
+        $rawRefreshToken = $_COOKIE[self::REFRESH_COOKIE_NAME] ?? null;
 
-        if (!$token) {
-            Response::error('Token manquant', 401);
+        if (!$rawRefreshToken) {
+            Response::error('Session expirée, veuillez vous reconnecter', 401);
             return;
         }
 
-        $newToken = AuthService::refreshToken($token);
+        $result = AuthService::refreshSession($rawRefreshToken);
 
-        if (!$newToken) {
-            Response::error('Token invalide ou expiré', 401);
+        if (!$result) {
+            self::clearRefreshCookie();
+            Response::error('Session invalide ou expirée, veuillez vous reconnecter', 401);
             return;
         }
 
-        Response::success(['token' => $newToken], 200);
+        self::setRefreshCookie($result['refresh_token'], $result['refresh_ttl_seconds'], $result['remember']);
+
+        Response::success([
+            'user' => $result['user'],
+            'token' => $result['token'],
+            'expires_in' => $result['expires_in'],
+        ], 200);
     }
 
     /**
@@ -104,14 +150,97 @@ class AuthController
     }
 
     /**
+     * GET /api/auth/me/export
+     * Exporter toutes les données personnelles de l'utilisateur courant (RGPD)
+     */
+    public static function exportData(): void
+    {
+        $user = AuthService::getCurrentUser();
+
+        if (!$user) {
+            Response::error('Non authentifié', 401);
+            return;
+        }
+
+        Response::success(AuthService::exportUserData($user), 200);
+    }
+
+    /**
+     * DELETE /api/auth/me
+     * Supprimer définitivement le compte de l'utilisateur courant (droit à l'oubli RGPD)
+     */
+    public static function deleteAccount(): void
+    {
+        $user = AuthService::getCurrentUser();
+
+        if (!$user) {
+            Response::error('Non authentifié', 401);
+            return;
+        }
+
+        RefreshTokenService::revokeAllForUser($user->getId());
+
+        if (!$user->delete()) {
+            Response::error('Erreur lors de la suppression du compte', 500);
+            return;
+        }
+
+        self::clearRefreshCookie();
+
+        Response::success(['message' => 'Compte supprimé avec succès'], 200);
+    }
+
+    /**
      * POST /api/auth/logout
-     * Déconnexion (côté client principalement)
+     * Déconnexion : révoque le refresh token côté serveur et efface le cookie
      */
     public static function logout(): void
     {
-        // La déconnexion est gérée côté client en supprimant le token
-        // On peut ajouter une blacklist de tokens côté serveur si nécessaire
+        $rawRefreshToken = $_COOKIE[self::REFRESH_COOKIE_NAME] ?? null;
+
+        if ($rawRefreshToken) {
+            RefreshTokenService::revoke($rawRefreshToken);
+        }
+
+        self::clearRefreshCookie();
+
         Response::success(['message' => 'Déconnexion réussie'], 200);
+    }
+
+    /**
+     * POST /api/auth/verify-email
+     * Confirmer l'adresse email à partir du token reçu
+     */
+    public static function verifyEmail(): void
+    {
+        $data = json_decode(file_get_contents('php://input'), true);
+
+        if (!$data || empty($data['token'])) {
+            Response::error('Token requis', 400);
+            return;
+        }
+
+        $result = EmailVerificationService::verify($data['token']);
+
+        Response::json($result, $result['success'] ? 200 : 400);
+    }
+
+    /**
+     * POST /api/auth/resend-verification
+     * Renvoyer un email de vérification
+     */
+    public static function resendVerification(): void
+    {
+        $data = json_decode(file_get_contents('php://input'), true);
+
+        if (!$data || empty($data['email'])) {
+            Response::error('Email requis', 400);
+            return;
+        }
+
+        $result = EmailVerificationService::resend($data['email']);
+
+        Response::json($result, 200);
     }
 
     /**

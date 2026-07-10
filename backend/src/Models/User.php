@@ -16,6 +16,7 @@ class User
     private ?string $lastName = null;
     private string $role = 'student';
     private bool $isActive = true;
+    private bool $emailVerified = false;
     private ?string $createdAt = null;
     private ?string $updatedAt = null;
     private ?string $lastLoginAt = null;
@@ -59,6 +60,11 @@ class User
     public function isActive(): bool
     {
         return $this->isActive;
+    }
+
+    public function isEmailVerified(): bool
+    {
+        return $this->emailVerified;
     }
 
     public function getCreatedAt(): ?string
@@ -231,6 +237,23 @@ class User
     }
 
     /**
+     * Supprimer définitivement l'utilisateur (droit à l'oubli RGPD).
+     * Les tables liées (progression, points, badges, etc.) sont supprimées
+     * automatiquement via les contraintes ON DELETE CASCADE.
+     */
+    public function delete(): bool
+    {
+        try {
+            $pdo = Database::getConnection();
+            $stmt = $pdo->prepare("DELETE FROM users WHERE id = :id");
+            return $stmt->execute(['id' => $this->id]);
+        } catch (PDOException $e) {
+            error_log("Error deleting user: " . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
      * Mettre à jour l'utilisateur
      */
     public function update(): bool
@@ -276,6 +299,7 @@ class User
         $user->lastName = $data['last_name'];
         $user->role = $data['role'];
         $user->isActive = (bool)$data['is_active'];
+        $user->emailVerified = (bool)($data['email_verified'] ?? false);
         $user->createdAt = $data['created_at'];
         $user->updatedAt = $data['updated_at'];
         $user->lastLoginAt = $data['last_login_at'];
@@ -296,6 +320,7 @@ class User
             'last_name' => $this->lastName,
             'role' => $this->role,
             'is_active' => $this->isActive,
+            'email_verified' => $this->emailVerified,
             'created_at' => $this->createdAt,
             'updated_at' => $this->updatedAt,
             'last_login_at' => $this->lastLoginAt

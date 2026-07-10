@@ -10,6 +10,38 @@ class RateLimitService
     private const MAX_ATTEMPTS = 5;
     private const LOCKOUT_TIME = 900; // 15 minutes en secondes
 
+    private const MAX_IP_ATTEMPTS = 20;
+    private const IP_WINDOW_MINUTES = 15;
+
+    /**
+     * Vérifier si une adresse IP a dépassé le nombre d'échecs autorisé,
+     * tous comptes confondus (protège contre l'énumération de comptes et
+     * le credential stuffing, même sur des identifiants inconnus).
+     */
+    public static function isIpLocked(string $ip): bool
+    {
+        if ($ip === '') {
+            return false;
+        }
+
+        try {
+            $pdo = Database::getConnection();
+            $stmt = $pdo->prepare(
+                "SELECT COUNT(*) as attempts FROM login_history
+                WHERE ip_address = :ip
+                AND status = 'failed'
+                AND created_at > (NOW() - INTERVAL " . self::IP_WINDOW_MINUTES . " MINUTE)"
+            );
+            $stmt->execute(['ip' => $ip]);
+            $result = $stmt->fetch();
+
+            return ((int)($result['attempts'] ?? 0)) >= self::MAX_IP_ATTEMPTS;
+        } catch (\PDOException $e) {
+            error_log("Error checking IP lock status: " . $e->getMessage());
+            return false;
+        }
+    }
+
     /**
      * Vérifier si un utilisateur est bloqué
      */
@@ -116,7 +148,7 @@ class RateLimitService
      * Enregistrer une tentative de connexion dans l'historique
      */
     public static function logLoginAttempt(
-        int $userId,
+        ?int $userId,
         string $status,
         ?string $failureReason = null
     ): void {

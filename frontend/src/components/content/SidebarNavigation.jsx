@@ -31,8 +31,10 @@ const SidebarNavigation = ({ currentModuleId = null }) => {
   if (loading) {
     return (
       <aside className={`sidebar ${isOpen ? 'sidebar-open' : ''}`}>
-        <div className="sidebar-content">
-          <p>Chargement...</p>
+        <div className="sidebar-sticky">
+          <div className="sidebar-content">
+            <p>Chargement...</p>
+          </div>
         </div>
       </aside>
     );
@@ -61,47 +63,49 @@ const SidebarNavigation = ({ currentModuleId = null }) => {
 
       {/* Sidebar */}
       <aside className={`sidebar ${isOpen ? 'sidebar-open' : ''}`}>
-        <div className="sidebar-header">
-          <h3>Modules</h3>
-          <button
-            className="sidebar-close"
-            onClick={toggleSidebar}
-          >
-            ✕
-          </button>
-        </div>
-
-        <nav className="sidebar-content">
-          <ul className="sidebar-modules">
-            {modules.map((module) => {
-              const isActive = currentModuleId === module.id ||
-                location.pathname.startsWith(`/modules/${module.id}`);
-
-              return (
-                <li key={module.id} className="sidebar-module">
-                  <Link
-                    to={`/modules/${module.id}`}
-                    className={`sidebar-module-link ${isActive ? 'active' : ''}`}
-                    onClick={() => setIsOpen(false)}
-                  >
-                    <span className="module-order">{module.order_index}</span>
-                    <span className="module-title">{module.title}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-
-          <div className="sidebar-footer">
-            <Link
-              to="/modules"
-              className="btn-back-to-modules"
-              onClick={() => setIsOpen(false)}
+        <div className="sidebar-sticky">
+          <div className="sidebar-header">
+            <h3>Modules</h3>
+            <button
+              className="sidebar-close"
+              onClick={toggleSidebar}
             >
-              ← Tous les modules
-            </Link>
+              ✕
+            </button>
           </div>
-        </nav>
+
+          <nav className="sidebar-content">
+            <ul className="sidebar-modules">
+              {modules.map((module) => {
+                const isActive = currentModuleId === module.id ||
+                  location.pathname.startsWith(`/modules/${module.id}`);
+
+                return (
+                  <li key={module.id} className="sidebar-module">
+                    <Link
+                      to={`/modules/${module.id}`}
+                      className={`sidebar-module-link ${isActive ? 'active' : ''}`}
+                      onClick={() => setIsOpen(false)}
+                    >
+                      <span className="module-order">{module.order_index}</span>
+                      <span className="module-title">{module.title}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <div className="sidebar-footer">
+              <Link
+                to="/modules"
+                className="btn-back-to-modules"
+                onClick={() => setIsOpen(false)}
+              >
+                ← Tous les modules
+              </Link>
+            </div>
+          </nav>
+        </div>
       </aside>
     </>
   );

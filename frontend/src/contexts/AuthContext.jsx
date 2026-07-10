@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react';
-import api from '../services/api';
+import api, { setAccessToken } from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -16,49 +16,49 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Vérifier si l'utilisateur est déjà connecté au chargement
+  // Au chargement, on tente un refresh silencieux : s'il existe un cookie de
+  // refresh token httpOnly encore valide, on récupère un nouvel access token
+  // sans redemander les identifiants.
   useEffect(() => {
-    const checkAuth = async () => {
-      const token = localStorage.getItem('token');
-
-      if (!token) {
-        setLoading(false);
-        return;
-      }
-
+    const bootstrapAuth = async () => {
       try {
-        const response = await api.get('/auth/me');
+        const response = await api.post('/auth/refresh');
+        setAccessToken(response.data.token);
         setUser(response.data.user);
-      } catch (err) {
-        console.error('Auth check failed:', err);
-        localStorage.removeItem('token');
+      } catch {
+        setAccessToken(null);
       } finally {
         setLoading(false);
       }
     };
 
-    checkAuth();
+    bootstrapAuth();
   }, []);
 
-  const login = async (identifier, password) => {
+  const login = async (identifier, password, rememberMe = false) => {
     setError(null);
 
     try {
       const response = await api.post('/auth/login', {
         identifier,
-        password
+        password,
+        remember_me: rememberMe,
       });
 
       const { user, token } = response.data;
 
-      localStorage.setItem('token', token);
+      setAccessToken(token);
       setUser(user);
 
       return { success: true };
     } catch (err) {
       const errorMessage = err.response?.data?.error || 'Erreur de connexion';
-      setError(errorMessage);
-      return { success: false, error: errorMessage };
+      return {
+        success: false,
+        error: errorMessage,
+        remainingAttempts: err.response?.data?.remaining_attempts ?? null,
+        emailNotVerified: err.response?.data?.email_not_verified === true,
+      };
     }
   };
 
@@ -68,12 +68,11 @@ export const AuthProvider = ({ children }) => {
     try {
       const response = await api.post('/auth/register', userData);
 
-      const { user, token } = response.data;
-
-      localStorage.setItem('token', token);
-      setUser(user);
-
-      return { success: true };
+      return {
+        success: true,
+        message: response.data.message,
+        verificationUrl: response.data.verification_url ?? null,
+      };
     } catch (err) {
       const errors = err.response?.data?.errors || { general: 'Erreur lors de l\'inscription' };
       setError(errors);
@@ -81,8 +80,13 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const logout = () => {
-    localStorage.removeItem('token');
+  const logout = async () => {
+    try {
+      await api.post('/auth/logout');
+    } catch {
+      // On nettoie l'état client même si la révocation serveur échoue
+    }
+    setAccessToken(null);
     setUser(null);
     setError(null);
   };
