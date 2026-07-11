@@ -46,6 +46,14 @@ const Header = () => {
             <span className="nav-icon">📖</span>
             Modules
           </Link>
+          <Link
+            to="/trophies"
+            className={`nav-link ${isActive('/trophies') ? 'nav-link-active' : ''}`}
+            onClick={() => setMenuOpen(false)}
+          >
+            <span className="nav-icon">🏆</span>
+            Trophées
+          </Link>
           {user?.role === 'admin' && (
             <Link
               to="/admin"

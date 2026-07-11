@@ -1,12 +1,15 @@
 import { useState, useRef } from 'react';
 import Editor from '@monaco-editor/react';
 import api from '../../services/api';
+import PhpCheatSheet from './PhpCheatSheet';
+import { translatePhpError } from '../../utils/phpErrorTranslator';
 import '../../styles/Editor.css';
 
 const ExerciceSolver = ({ exercice, onClose }) => {
   const [code, setCode] = useState(exercice.starter_code || '');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [result, setResult] = useState(null);
+  const [showCheatSheet, setShowCheatSheet] = useState(false);
   const startedAtRef = useRef(Date.now());
 
   const handleSubmit = async () => {
@@ -38,6 +41,10 @@ const ExerciceSolver = ({ exercice, onClose }) => {
     setResult(null);
   };
 
+  // Les erreurs PHP (parse error, fatal error...) arrivent dans result.output,
+  // pas result.error (réservé aux timeouts) — voir CodeExecutionService côté backend.
+  const phpError = result && !result.is_correct ? translatePhpError(result.output) : null;
+
   return (
     <div className="fullscreen-editor">
       <div className="editor-header">
@@ -51,6 +58,9 @@ const ExerciceSolver = ({ exercice, onClose }) => {
           </span>
         </div>
         <div className="editor-header-right">
+          <button type="button" className="btn btn-sm btn-secondary" onClick={() => setShowCheatSheet(true)}>
+            📎 Aide-mémoire
+          </button>
           <button type="button" className="btn btn-sm btn-secondary" onClick={handleReset}>
             ↺ Réinitialiser
           </button>
@@ -59,6 +69,8 @@ const ExerciceSolver = ({ exercice, onClose }) => {
           </button>
         </div>
       </div>
+
+      {showCheatSheet && <PhpCheatSheet onClose={() => setShowCheatSheet(false)} />}
 
       <div className="editor-form">
         <div className="editor-sidebar">
@@ -134,51 +146,77 @@ const ExerciceSolver = ({ exercice, onClose }) => {
                     ? `✓ Correct ! ${result.points_earned > 0 ? `+${result.points_earned} points` : '(déjà validé précédemment)'}`
                     : result.timed_out
                       ? '⏱️ Ton code met trop de temps à s\'exécuter — vérifie qu\'il n\'y a pas de boucle infinie.'
-                      : '🤔 Pas tout à fait — compare ta sortie avec celle attendue ci-dessous et ajuste ton code.'}
+                      : phpError
+                        ? '🛠️ Ton code contient une erreur qui l\'empêche de s\'exécuter.'
+                        : '🤔 Pas tout à fait — compare ta sortie avec celle attendue ci-dessous et ajuste ton code.'}
                 </div>
 
-                <h4 style={{ marginTop: '20px', marginBottom: '8px', fontSize: '13px' }}>Sortie obtenue :</h4>
-                <pre style={{
-                  background: '#1e1e1e',
-                  color: '#f8f8f2',
-                  padding: '12px',
-                  borderRadius: '6px',
-                  fontSize: '13px',
-                  whiteSpace: 'pre-wrap',
-                  wordBreak: 'break-word',
-                }}>
-                  {result.output || '(aucune sortie)'}
-                </pre>
-
-                {result.error && (
+                {phpError ? (
                   <>
-                    <h4 style={{ marginTop: '16px', marginBottom: '8px', fontSize: '13px' }}>Erreur :</h4>
-                    <pre style={{
-                      background: '#3a1e1e',
-                      color: '#f8b4b4',
-                      padding: '12px',
-                      borderRadius: '6px',
-                      fontSize: '13px',
-                      whiteSpace: 'pre-wrap',
-                    }}>
-                      {result.error}
-                    </pre>
+                    <div className="alert alert-error" style={{ marginTop: '16px' }}>
+                      💡 {phpError.friendly}
+                    </div>
+                    <details className="php-error-technical">
+                      <summary>Voir le message technique</summary>
+                      <pre style={{
+                        background: '#1e1e1e',
+                        color: '#f8b4b4',
+                        padding: '12px',
+                        borderRadius: '6px',
+                        fontSize: '12px',
+                        whiteSpace: 'pre-wrap',
+                        wordBreak: 'break-word',
+                      }}>
+                        {phpError.technical}
+                      </pre>
+                    </details>
                   </>
-                )}
-
-                {!result.is_correct && result.expected_output && (
+                ) : (
                   <>
-                    <h4 style={{ marginTop: '16px', marginBottom: '8px', fontSize: '13px' }}>Sortie attendue :</h4>
+                    <h4 style={{ marginTop: '20px', marginBottom: '8px', fontSize: '13px' }}>Sortie obtenue :</h4>
                     <pre style={{
                       background: '#1e1e1e',
-                      color: '#8b9bb4',
+                      color: '#f8f8f2',
                       padding: '12px',
                       borderRadius: '6px',
                       fontSize: '13px',
                       whiteSpace: 'pre-wrap',
+                      wordBreak: 'break-word',
                     }}>
-                      {result.expected_output}
+                      {result.output || '(aucune sortie)'}
                     </pre>
+
+                    {result.error && (
+                      <>
+                        <h4 style={{ marginTop: '16px', marginBottom: '8px', fontSize: '13px' }}>Erreur :</h4>
+                        <pre style={{
+                          background: '#3a1e1e',
+                          color: '#f8b4b4',
+                          padding: '12px',
+                          borderRadius: '6px',
+                          fontSize: '13px',
+                          whiteSpace: 'pre-wrap',
+                        }}>
+                          {result.error}
+                        </pre>
+                      </>
+                    )}
+
+                    {!result.is_correct && result.expected_output && (
+                      <>
+                        <h4 style={{ marginTop: '16px', marginBottom: '8px', fontSize: '13px' }}>Sortie attendue :</h4>
+                        <pre style={{
+                          background: '#1e1e1e',
+                          color: '#8b9bb4',
+                          padding: '12px',
+                          borderRadius: '6px',
+                          fontSize: '13px',
+                          whiteSpace: 'pre-wrap',
+                        }}>
+                          {result.expected_output}
+                        </pre>
+                      </>
+                    )}
                   </>
                 )}
               </div>

@@ -10,6 +10,7 @@ use App\Controllers\ChapitreController;
 use App\Controllers\TheorieController;
 use App\Controllers\ExerciceController;
 use App\Controllers\DashboardController;
+use App\Controllers\GamificationController;
 use App\Middleware\AuthMiddleware;
 use Dotenv\Dotenv;
 
@@ -127,6 +128,7 @@ $router->group('api/theories', function($router) {
         if (!AuthMiddleware::requireAdmin()) return;
         TheorieController::destroy($id);
     });
+    $router->post('{id}/read', [TheorieController::class, 'markAsRead']);
 });
 
 // Routes exercices
@@ -137,6 +139,11 @@ $router->group('api/exercices', function($router) {
 // Routes dashboard
 $router->group('api/dashboard', function($router) {
     $router->get('stats', [DashboardController::class, 'stats']);
+});
+
+// Routes gamification (badges, streaks)
+$router->group('api/gamification', function($router) {
+    $router->get('summary', [GamificationController::class, 'summary']);
 });
 
 // ================================================================

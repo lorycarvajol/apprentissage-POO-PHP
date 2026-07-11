@@ -69,18 +69,24 @@ const AccountPage = () => {
 
           <section className="account-section">
             <h2>Informations</h2>
-            <div className="account-info-grid">
-              <div>
-                <span className="account-info-label">Nom d'utilisateur</span>
-                <span className="account-info-value">{user.username}</span>
+            <span className="account-properties-eyebrow">class Utilisateur</span>
+            <div className="account-properties">
+              <div className="account-property-row">
+                <span className="account-property-visibility is-public">+</span>
+                <span className="account-property-name">username</span>
+                <span className="account-property-value">{user.username}</span>
               </div>
-              <div>
-                <span className="account-info-label">Email</span>
-                <span className="account-info-value">{user.email}</span>
+              <div className="account-property-row">
+                <span className="account-property-visibility is-private">-</span>
+                <span className="account-property-name">email</span>
+                <span className="account-property-value">{user.email}</span>
               </div>
-              <div>
-                <span className="account-info-label">Rôle</span>
-                <span className="account-info-value">{user.role === 'admin' ? 'Administrateur' : 'Étudiant'}</span>
+              <div className="account-property-row">
+                <span className="account-property-visibility is-protected">#</span>
+                <span className="account-property-name">role</span>
+                <span className="account-property-value">
+                  {user.role === 'admin' ? 'Administrateur' : 'Étudiant'}
+                </span>
               </div>
             </div>
           </section>

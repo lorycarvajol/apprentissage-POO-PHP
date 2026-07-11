@@ -3,6 +3,9 @@
 namespace App\Controllers;
 
 use App\Models\Theorie;
+use App\Services\AuthService;
+use App\Services\GamificationService;
+use App\Services\ProgressionService;
 use App\Helpers\Response;
 
 class TheorieController
@@ -127,6 +130,35 @@ class TheorieController
         } catch (\Exception $e) {
             Response::error('Erreur lors de la mise à jour de la théorie', 500);
         }
+    }
+
+    /**
+     * POST /api/theories/{id}/read
+     * Marquer une théorie comme lue par l'utilisateur courant, recalculer sa
+     * progression sur le chapitre et vérifier l'attribution de nouveaux badges.
+     */
+    public static function markAsRead(int $id): void
+    {
+        $user = AuthService::getCurrentUser();
+
+        if (!$user) {
+            Response::error('Non authentifié', 401);
+            return;
+        }
+
+        if (!Theorie::findById($id)) {
+            Response::error('Théorie non trouvée', 404);
+            return;
+        }
+
+        $data = json_decode(file_get_contents('php://input'), true);
+        $timeSpent = isset($data['time_spent']) ? (int) $data['time_spent'] : 0;
+
+        ProgressionService::markTheorieAsRead($user->getId(), $id, $timeSpent);
+        GamificationService::updateStreak($user->getId());
+        GamificationService::checkAndAwardBadges($user->getId());
+
+        Response::success([], 200);
     }
 
     /**

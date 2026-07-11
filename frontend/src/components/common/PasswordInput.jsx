@@ -24,7 +24,7 @@ const PasswordInput = ({ id, name, value, onChange, placeholder, required, disab
         tabIndex={-1}
         aria-label={visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
       >
-        {visible ? '🙈' : '👁️'}
+        {visible ? '[ masquer ]' : '[ afficher ]'}
       </button>
     </div>
   );

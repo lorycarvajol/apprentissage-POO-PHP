@@ -12,6 +12,7 @@
 
 .admin-header h1 {
   color: var(--text-primary);
+  font-family: var(--font-display);
   font-size: 36px;
   font-weight: 700;
   margin: 0 0 10px 0;
@@ -72,6 +73,7 @@
 
 .manager-header h2 {
   color: var(--text-primary);
+  font-family: var(--font-display);
   font-size: 24px;
   font-weight: 600;
   margin: 0;
@@ -82,6 +84,7 @@
   padding: 10px 20px;
   border: none;
   border-radius: 6px;
+  font-family: var(--font-mono);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
@@ -97,9 +100,9 @@
 }
 
 .btn-primary:hover {
-  background: linear-gradient(135deg, #5568d3 0%, #653a8b 100%);
+  background: linear-gradient(135deg, #24688f 0%, #164a6d 100%);
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+  box-shadow: 0 4px 12px rgba(46, 125, 175, 0.4);
 }
 
 .btn-secondary {
@@ -140,8 +143,9 @@
   padding: 12px 16px;
   text-align: left;
   color: var(--text-primary);
+  font-family: var(--font-mono);
   font-weight: 600;
-  font-size: 13px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -258,7 +262,7 @@
 .form-control:focus {
   outline: none;
   border-color: var(--brand-start);
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+  box-shadow: 0 0 0 3px rgba(46, 125, 175, 0.15);
 }
 
 textarea.form-control {

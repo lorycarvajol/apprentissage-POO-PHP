@@ -209,6 +209,17 @@ export const deleteTheorie = async (id) => {
   return response.data;
 };
 
+/**
+ * Marquer une théorie comme lue par l'utilisateur courant
+ * @param {number} id - ID de la théorie
+ * @param {number} timeSpent - Temps passé en secondes
+ * @returns {Promise}
+ */
+export const markTheorieAsRead = async (id, timeSpent = 0) => {
+  const response = await api.post(`/theories/${id}/read`, { time_spent: timeSpent });
+  return response.data;
+};
+
 // ================================================================
 // EXERCICES
 // ================================================================
@@ -288,6 +299,7 @@ export default {
   createTheorie,
   updateTheorie,
   deleteTheorie,
+  markTheorieAsRead,
 
   // Exercices
   getExercices,

@@ -15,6 +15,7 @@ import ChapitrePage from './pages/ChapitrePage';
 import AdminPage from './pages/AdminPage';
 import PreviewPage from './pages/PreviewPage';
 import AccountPage from './pages/AccountPage';
+import TrophyRoomPage from './pages/TrophyRoomPage';
 import MentionsLegalesPage from './pages/MentionsLegalesPage';
 import CGUPage from './pages/CGUPage';
 import PolitiqueConfidentialitePage from './pages/PolitiqueConfidentialitePage';
@@ -53,6 +54,15 @@ function App() {
               element={
                 <ProtectedRoute>
                   <AccountPage />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/trophies"
+              element={
+                <ProtectedRoute>
+                  <TrophyRoomPage />
                 </ProtectedRoute>
               }
             />

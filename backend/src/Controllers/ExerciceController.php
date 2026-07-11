@@ -7,6 +7,8 @@ use App\Middleware\AuthMiddleware;
 use App\Models\Exercice;
 use App\Services\AuthService;
 use App\Services\CodeExecutionService;
+use App\Services\GamificationService;
+use App\Services\ProgressionService;
 use App\Helpers\Response;
 use PDO;
 
@@ -109,6 +111,12 @@ class ExerciceController
                 'reason' => 'Exercice réussi : ' . $exercice->getTitle(),
                 'reference_id' => $id,
             ]);
+        }
+
+        if ($isCorrect) {
+            ProgressionService::recalculateChapitreProgression($user->getId(), $exercice->getChapitreId());
+            GamificationService::updateStreak($user->getId());
+            GamificationService::checkAndAwardBadges($user->getId());
         }
 
         Response::success([

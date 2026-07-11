@@ -12,7 +12,7 @@
 .auth-card {
   background: var(--bg-card);
   border-radius: 12px;
-  box-shadow: 0 10px 40px var(--shadow-md);
+  box-shadow: var(--shadow-lg);
   padding: 40px;
   width: 100%;
   max-width: 500px;
@@ -25,6 +25,7 @@
 
 .auth-header h1 {
   color: var(--text-primary);
+  font-family: var(--font-display);
   margin: 0 0 10px 0;
   font-size: 28px;
 }
@@ -55,8 +56,14 @@
 
 .form-group label {
   color: var(--text-primary);
-  font-size: 14px;
+  font-family: var(--font-mono);
+  font-size: 13px;
   font-weight: 500;
+}
+
+.form-group label::after {
+  content: ':';
+  color: var(--text-muted);
 }
 
 .form-group input {
@@ -72,7 +79,7 @@
 .form-group input:focus {
   outline: none;
   border-color: var(--brand-start);
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+  box-shadow: 0 0 0 3px rgba(46, 125, 175, 0.15);
 }
 
 .form-group input.error {
@@ -92,7 +99,7 @@
 
 .password-input-wrapper input {
   flex: 1;
-  padding-right: 44px;
+  padding-right: 84px;
 }
 
 .password-toggle-btn {
@@ -103,7 +110,8 @@
   background: none;
   border: none;
   padding: 6px 8px;
-  font-size: 16px;
+  font-family: var(--font-mono);
+  font-size: 12px;
   line-height: 1;
   cursor: pointer;
   color: var(--text-secondary);
@@ -219,6 +227,7 @@
   padding: 12px 24px;
   border: none;
   border-radius: 6px;
+  font-family: var(--font-mono);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
@@ -232,7 +241,7 @@
 
 .btn-primary:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+  box-shadow: 0 5px 15px rgba(46, 125, 175, 0.35);
 }
 
 .btn-primary:disabled {

@@ -26,6 +26,7 @@
 }
 
 .page-header-content h1 {
+  font-family: var(--font-display);
   margin: 0 0 10px 0;
   font-size: 32px;
   font-weight: 600;
@@ -81,7 +82,9 @@
 
 .sidebar-header h3 {
   margin: 0;
+  font-family: var(--font-display);
   font-size: 18px;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -115,19 +118,24 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 20px;
+  padding: 12px 20px 12px 17px;
+  border-left: 3px solid transparent;
   text-decoration: none;
   color: var(--text-primary);
-  transition: background 0.2s ease;
+  transition: background 0.2s ease, border-color 0.2s ease;
 }
 
 .sidebar-module-link:hover {
   background: var(--bg-hover);
 }
 
+/* Actif : liseré + fond léger plutôt qu'une pastille pleine — cohérent
+   avec le repère de la nav principale, sans dupliquer son "> " (le
+   cercle numéroté joue déjà ce rôle de repère ici). */
 .sidebar-module-link.active {
-  background: var(--brand-gradient);
-  color: var(--text-on-brand);
+  background: var(--bg-subtle);
+  border-left-color: var(--brand-start);
+  color: var(--brand-start);
 }
 
 .sidebar-module-link .module-order {
@@ -139,19 +147,20 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
   flex-shrink: 0;
 }
 
-.sidebar-module-link.active .module-order {
-  background: var(--bg-card);
-  color: var(--brand-start);
-}
-
 .sidebar-module-link .module-title {
+  font-family: var(--font-mono);
   font-size: 14px;
   font-weight: 500;
+}
+
+.sidebar-module-link.active .module-title {
+  font-weight: 600;
 }
 
 .sidebar-footer {
@@ -167,7 +176,8 @@
   color: var(--brand-start);
   text-decoration: none;
   border-radius: 6px;
-  font-size: 14px;
+  font-family: var(--font-mono);
+  font-size: 13px;
   transition: background 0.2s ease;
 }
 
@@ -224,6 +234,7 @@
 
 .section-header h2 {
   color: var(--text-primary);
+  font-family: var(--font-display);
   margin: 0 0 5px 0;
   font-size: 24px;
 }
@@ -267,6 +278,7 @@
 .module-number {
   background: var(--brand-gradient);
   color: var(--text-on-brand);
+  font-family: var(--font-mono);
   padding: 6px 12px;
   border-radius: 20px;
   font-size: 12px;
@@ -275,6 +287,7 @@
 
 .module-title {
   color: var(--text-primary);
+  font-family: var(--font-display);
   font-size: 20px;
   font-weight: 600;
   margin: 0 0 12px 0;
@@ -332,6 +345,7 @@
 .chapitre-number {
   background: var(--brand-start);
   color: var(--text-on-brand);
+  font-family: var(--font-mono);
   padding: 4px 10px;
   border-radius: 12px;
   font-size: 11px;
@@ -340,6 +354,7 @@
 
 .chapitre-title {
   color: var(--text-primary);
+  font-family: var(--font-display);
   font-size: 16px;
   font-weight: 600;
   margin: 0 0 10px 0;
@@ -392,6 +407,7 @@
 
 .chapitre-page-title {
   color: var(--text-primary);
+  font-family: var(--font-display);
   margin: 0 0 10px 0;
   font-size: 32px;
   font-weight: 600;
@@ -399,7 +415,8 @@
 
 .chapitre-page-title .chapitre-number {
   display: block;
-  font-size: 14px;
+  font-family: var(--font-mono);
+  font-size: 13px;
   color: var(--brand-start);
   font-weight: 500;
   margin-bottom: 8px;
@@ -608,6 +625,7 @@
 .module-badge {
   background: var(--brand-gradient);
   color: var(--text-on-brand);
+  font-family: var(--font-mono);
   padding: 6px 12px;
   border-radius: 20px;
   font-size: 12px;
@@ -618,6 +636,7 @@
 
 .module-detail-header h1 {
   color: var(--text-primary);
+  font-family: var(--font-display);
   margin: 0 0 12px 0;
   font-size: 32px;
   font-weight: 600;
@@ -839,6 +858,7 @@
   display: inline-block;
   background: var(--brand-gradient);
   color: var(--text-on-brand);
+  font-family: var(--font-mono);
   padding: 4px 12px;
   border-radius: 20px;
   font-size: 13px;
@@ -848,6 +868,7 @@
 
 .section-header-small h2 {
   color: var(--text-primary);
+  font-family: var(--font-display);
   font-size: 28px;
   font-weight: 600;
   margin: 10px 0;
@@ -1012,10 +1033,10 @@
   background: var(--bg-hover);
 }
 
-/* Content Divider */
+/* Content Divider — connecteur pointillé façon diagramme, pas un fondu décoratif */
 .content-divider {
-  height: 2px;
-  background: linear-gradient(90deg, transparent, var(--border-color), transparent);
+  height: 0;
+  border-top: 2px dashed var(--border-color-strong);
   margin: 40px 0;
 }
 
@@ -1074,6 +1095,7 @@
 .exercice-number {
   background: var(--brand-gradient);
   color: var(--text-on-brand);
+  font-family: var(--font-mono);
   padding: 6px 16px;
   border-radius: 20px;
   font-size: 13px;
@@ -1087,6 +1109,7 @@
 
 .exercice-title {
   color: var(--text-primary);
+  font-family: var(--font-display);
   font-size: 24px;
   font-weight: 600;
   margin: 0 0 15px 0;

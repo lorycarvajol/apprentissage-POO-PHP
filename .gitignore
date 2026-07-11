@@ -3,6 +3,9 @@
 .env.local
 .claude/settings.local.json
 
+# Corrigé complet des exercices + conditions des badges - usage interne uniquement
+master_guide.md
+
 # Dependencies
 /backend/vendor/
 /frontend/node_modules/

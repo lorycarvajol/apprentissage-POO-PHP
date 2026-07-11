@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { getChapitreWithContent } from '../services/contentService';
+import { getChapitreWithContent, markTheorieAsRead } from '../services/contentService';
 import SidebarNavigation from '../components/content/SidebarNavigation';
 import MainLayout from '../components/layout/MainLayout';
 import ExerciceSolver from '../components/content/ExerciceSolver';
@@ -14,10 +14,25 @@ const ChapitrePage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [activeExercice, setActiveExercice] = useState(null);
+  const [readTheorieIds, setReadTheorieIds] = useState(new Set());
+  const pageEnteredAt = useRef(Date.now());
 
   useEffect(() => {
     fetchChapitre();
   }, [id]);
+
+  const handleMarkAsRead = async (theorieId) => {
+    if (readTheorieIds.has(theorieId)) return;
+
+    const timeSpent = Math.round((Date.now() - pageEnteredAt.current) / 1000);
+    setReadTheorieIds((prev) => new Set(prev).add(theorieId));
+
+    try {
+      await markTheorieAsRead(theorieId, timeSpent);
+    } catch (err) {
+      console.error('Erreur lors du marquage de la théorie comme lue:', err);
+    }
+  };
 
   const fetchChapitre = async () => {
     try {
@@ -141,6 +156,15 @@ const ChapitrePage = () => {
                     className="theory-content"
                     dangerouslySetInnerHTML={{ __html: theorie.content }}
                   />
+
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    disabled={readTheorieIds.has(theorie.id)}
+                    onClick={() => handleMarkAsRead(theorie.id)}
+                  >
+                    {readTheorieIds.has(theorie.id) ? '✓ Lu' : 'Marquer comme lu'}
+                  </button>
 
                   {index < theories.length - 1 && (
                     <div className="content-divider"></div>
