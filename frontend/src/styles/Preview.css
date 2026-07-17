@@ -1,37 +1,16 @@
-.preview-page {
-  min-height: 100vh;
-  background: var(--brand-gradient);
-  padding: 20px;
-}
+/* La preview réutilise MainLayout + SidebarNavigation + .page-content /
+   .theory-container / .theory-content de Content.css — ces styles ne
+   couvrent donc plus que ce qui est spécifique à la fenêtre de preview
+   elle-même (le bandeau "aperçu en direct" et l'état vide). */
 
-.preview-header {
-  background: var(--bg-card);
-  border-radius: 12px;
-  padding: 24px;
-  margin-bottom: 24px;
-  box-shadow: 0 4px 6px var(--shadow-md);
-}
-
-.preview-header h1 {
-  margin: 0 0 8px 0;
-  color: var(--text-primary);
-  font-family: var(--font-display);
-  font-size: 28px;
-}
-
-.preview-notice {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: 14px;
+.preview-live-banner {
+  background: var(--color-info-bg);
+  color: var(--color-info-text);
+  border-radius: 8px;
+  padding: 10px 16px;
+  margin-bottom: 20px;
+  font-size: 13.5px;
   font-style: italic;
-}
-
-.theory-container {
-  background: var(--bg-card);
-  border-radius: 12px;
-  padding: 32px;
-  box-shadow: 0 4px 6px var(--shadow-md);
-  min-height: 400px;
 }
 
 .preview-empty {
@@ -39,8 +18,9 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 400px;
+  min-height: 300px;
   color: var(--text-muted);
+  text-align: center;
 }
 
 .preview-empty p {
@@ -52,13 +32,3 @@
   font-size: 14px;
   color: var(--text-muted);
 }
-
-/* Surcharge pour les images dans la preview */
-.preview-page .theory-content {
-  max-width: 100%;
-}
-
-/* Pas de max-width forcé ici : les classes .size-small/medium/large/full de
-   Content.css doivent rester visibles dans la preview pour être utiles. Une
-   règle générale sur .theory-image img avec la même spécificité écraserait
-   ces classes à cause de l'ordre d'import (Preview.css après Content.css). */

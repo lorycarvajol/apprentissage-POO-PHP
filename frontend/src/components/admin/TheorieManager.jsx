@@ -26,16 +26,22 @@ const TheorieManager = () => {
     fetchData();
   }, []);
 
+  // Module du chapitre en cours d'édition, pour surligner la bonne entrée
+  // dans la sidebar de la preview (même composant SidebarNavigation que sur
+  // la vraie page).
+  const currentModuleId = chapitres.find((c) => c.id === formData.chapitre_id)?.module_id ?? null;
+
   // Envoyer les mises à jour du contenu vers la fenêtre de preview
   useEffect(() => {
     if (previewWindow && !previewWindow.closed && formData.content) {
       previewWindow.postMessage({
         type: 'PREVIEW_UPDATE',
         content: formData.content,
-        title: formData.title || 'Aperçu'
+        title: formData.title || 'Aperçu',
+        moduleId: currentModuleId
       }, window.location.origin);
     }
-  }, [formData.content, formData.title, previewWindow]);
+  }, [formData.content, formData.title, previewWindow, currentModuleId]);
 
   // Renvoyer immédiatement le contenu courant dès que la fenêtre de preview
   // signale qu'elle est montée, plutôt que de deviner via un polling à durée fixe
@@ -47,14 +53,15 @@ const TheorieManager = () => {
         previewWindow.postMessage({
           type: 'PREVIEW_UPDATE',
           content: formData.content,
-          title: formData.title || 'Aperçu'
+          title: formData.title || 'Aperçu',
+          moduleId: currentModuleId
         }, window.location.origin);
       }
     };
 
     window.addEventListener('message', handlePreviewReady);
     return () => window.removeEventListener('message', handlePreviewReady);
-  }, [previewWindow, formData.content, formData.title]);
+  }, [previewWindow, formData.content, formData.title, currentModuleId]);
 
   const fetchData = async () => {
     try {

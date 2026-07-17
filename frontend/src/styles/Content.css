@@ -45,7 +45,12 @@
 .page-content {
   flex: 1;
   padding: 40px;
-  max-width: 1200px;
+  /* 1200px laissait un vide énorme à côté de la sidebar sur les grands
+     écrans (le texte lui-même reste lisible : .theory-content plafonne
+     séparément à 860px). Un plafond plus généreux ici, c'est la largeur de
+     la carte .theory-container (son fond, son ombre) qui en profite, pas la
+     largeur des lignes de texte. */
+  max-width: 1600px;
   margin: 0 auto;
   width: 100%;
 }
@@ -686,20 +691,14 @@
    RESPONSIVE
    ============================================ */
 
-/* Tablettes */
-@media (max-width: 1024px) {
-  .page-content {
-    padding: 30px 20px;
-  }
-
-  .module-list,
-  .chapitres-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-/* Tablettes (portrait) et Mobile large */
-@media (max-width: 768px) {
+/* Petits laptops : la sidebar (280px) fixe grignotait la colonne de contenu
+   sur toute la plage 768–1480px de largeur d'écran (.page-content ne
+   plafonne qu'à 1200px, donc son max-width n'intervenait jamais en dessous),
+   ce qui rendait la lecture nettement plus étroite que dans la preview (qui
+   n'a pas de sidebar). On bascule la sidebar en hors-champ plus tôt, avant
+   le seuil "tablette" ci-dessous, pour que la majorité des écrans laptop
+   (1280/1366/1440px) profitent de toute la largeur de contenu. */
+@media (max-width: 1180px) {
   .sidebar {
     position: fixed;
     top: 0;
@@ -729,7 +728,24 @@
   .sidebar-overlay {
     display: block;
   }
+}
 
+/* Tablettes */
+@media (max-width: 1024px) {
+  .page-content {
+    padding: 30px 20px;
+  }
+
+  .module-list,
+  .chapitres-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Tablettes (portrait) et Mobile large
+   (le hors-champ de la sidebar est géré au seuil 1180px ci-dessus ; ce bloc
+   ne fait plus qu'affiner la mise en page en dessous de 768px) */
+@media (max-width: 768px) {
   .page-header {
     flex-direction: column;
     gap: 20px;
@@ -890,6 +906,20 @@
   font-size: 16px;
   line-height: 1.8;
   color: var(--text-primary);
+  /* Contient les images flottantes (float-left/right) : sans ça, un float en
+     fin de contenu ne compte pas dans la hauteur du conteneur et déborde
+     visuellement en bas de la carte, même avec <div class="clear"> — ce
+     dernier ne clear que le flux normal, pas la hauteur du parent lui-même. */
+  display: flow-root;
+  /* Largeur de lecture définie ici, sur le contenu lui-même, plutôt que sur
+     un conteneur ancêtre : .page-content (vraie page, plafonne à 1200px) et
+     .preview-page (fenêtre de preview, sans plafond du tout) ont des chaînes
+     de conteneurs trop différentes pour rester cohérentes entre elles. En
+     posant le plafond ici, la colonne de texte/images est identique dans
+     les deux vues, quel que soit ce qui l'entoure. */
+  max-width: 860px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .theory-content h2,
@@ -1308,20 +1338,25 @@
   padding: 0 20px;
 }
 
-/* Image sizes */
+/* Image sizes
+   min(Xpx, 100%) plutôt qu'un px fixe : un px fixe remplace entièrement le
+   max-width:100% de base (une seule valeur gagne, elles ne s'additionnent
+   pas), donc size-large déborderait du conteneur dès que la colonne de
+   contenu est plus étroite que 800px — flagrant avec un float, qui n'a pas
+   de largeur propre et ne "rétrécit" pas tout seul pour compenser. */
 .theory-image.size-small img,
 .theory-content .size-small img {
-  max-width: 400px;
+  max-width: min(400px, 100%);
 }
 
 .theory-image.size-medium img,
 .theory-content .size-medium img {
-  max-width: 600px;
+  max-width: min(600px, 100%);
 }
 
 .theory-image.size-large img,
 .theory-content .size-large img {
-  max-width: 800px;
+  max-width: min(800px, 100%);
 }
 
 .theory-image.size-full img,
@@ -1361,17 +1396,47 @@
   text-align: right;
 }
 
-/* Floating images */
+/* Floating images
+   Deux usages :
+   1) class="float-left/right" directement sur un <img> nu (pattern documenté
+      dans IMAGES-GUIDE.md) : plafonné à 400px par défaut ci-dessous.
+   2) float-left/right combiné à un <figure class="theory-image size-*"> :
+      dans ce cas c'est size-* qui doit décider de la largeur, pas ce
+      max-width fixe — sinon size-medium/size-large n'ont plus aucun effet
+      une fois flottés. Le sélecteur [class*="size-"] exclut ce cas. */
+/* Les 4 marges sont réglables individuellement via des variables CSS, sans
+   toucher à ce fichier : ajoute --img-mt/--img-mr/--img-mb/--img-ml en style
+   inline sur la balise pour rapprocher (ou éloigner) le texte d'un côté
+   précis, ex. style="--img-mr: 12px;" pour un float-left plus rapproché. */
 .theory-content .float-left {
   float: left;
-  margin: 10px 30px 20px 0;
-  max-width: 400px;
+  margin-top: var(--img-mt, 10px);
+  margin-right: var(--img-mr, 30px);
+  margin-bottom: var(--img-mb, 20px);
+  margin-left: var(--img-ml, 0);
 }
 
 .theory-content .float-right {
   float: right;
-  margin: 10px 0 20px 30px;
-  max-width: 400px;
+  margin-top: var(--img-mt, 10px);
+  margin-right: var(--img-mr, 0);
+  margin-bottom: var(--img-mb, 20px);
+  margin-left: var(--img-ml, 30px);
+}
+
+.theory-content .float-left:not([class*="size-"]),
+.theory-content .float-right:not([class*="size-"]) {
+  max-width: min(400px, 100%);
+}
+
+/* align-left/center/right n'a pas de sens combiné à un float : la position
+   horizontale est déjà donnée par le float. On neutralise les marges
+   d'alignement dans ce cas pour éviter un résultat contradictoire (image
+   collée à un bord du float, comme si l'alignement se battait avec lui). */
+.theory-image.float-left img,
+.theory-image.float-right img {
+  margin-left: 0;
+  margin-right: 0;
 }
 
 /* Clear floats */
