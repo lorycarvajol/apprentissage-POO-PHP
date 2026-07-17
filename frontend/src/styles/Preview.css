@@ -58,7 +58,7 @@
   max-width: 100%;
 }
 
-.preview-page .theory-image img {
-  max-width: 100%;
-  height: auto;
-}
+/* Pas de max-width forcé ici : les classes .size-small/medium/large/full de
+   Content.css doivent rester visibles dans la preview pour être utiles. Une
+   règle générale sur .theory-image img avec la même spécificité écraserait
+   ces classes à cause de l'ordre d'import (Preview.css après Content.css). */

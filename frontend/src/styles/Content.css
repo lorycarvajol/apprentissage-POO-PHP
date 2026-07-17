@@ -1329,24 +1329,36 @@
   max-width: 100%;
 }
 
-/* Image alignment */
-.theory-image.align-left,
-.theory-content .align-left {
-  text-align: left;
+/* Image alignment
+   L'image est en display:block (voir .theory-content img), donc text-align
+   sur le figure n'a aucun effet : il faut positionner l'img elle-même via
+   ses marges horizontales. */
+.theory-image.align-left img,
+.theory-content .align-left img {
   margin-left: 0;
+  margin-right: auto;
 }
 
-.theory-image.align-center,
-.theory-content .align-center {
-  text-align: center;
+.theory-image.align-left figcaption,
+.theory-content .align-left figcaption {
+  text-align: left;
+}
+
+.theory-image.align-center img,
+.theory-content .align-center img {
   margin-left: auto;
   margin-right: auto;
 }
 
-.theory-image.align-right,
-.theory-content .align-right {
-  text-align: right;
+.theory-image.align-right img,
+.theory-content .align-right img {
+  margin-left: auto;
   margin-right: 0;
+}
+
+.theory-image.align-right figcaption,
+.theory-content .align-right figcaption {
+  text-align: right;
 }
 
 /* Floating images */

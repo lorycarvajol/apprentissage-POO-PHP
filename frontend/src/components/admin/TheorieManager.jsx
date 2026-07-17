@@ -37,6 +37,25 @@ const TheorieManager = () => {
     }
   }, [formData.content, formData.title, previewWindow]);
 
+  // Renvoyer immédiatement le contenu courant dès que la fenêtre de preview
+  // signale qu'elle est montée, plutôt que de deviner via un polling à durée fixe
+  // (qui peut louper la fenêtre si elle met plus de 2s à charger, ex: premier
+  // démarrage de Vite).
+  useEffect(() => {
+    const handlePreviewReady = (event) => {
+      if (event.data?.type === 'PREVIEW_READY' && previewWindow && !previewWindow.closed) {
+        previewWindow.postMessage({
+          type: 'PREVIEW_UPDATE',
+          content: formData.content,
+          title: formData.title || 'Aperçu'
+        }, window.location.origin);
+      }
+    };
+
+    window.addEventListener('message', handlePreviewReady);
+    return () => window.removeEventListener('message', handlePreviewReady);
+  }, [previewWindow, formData.content, formData.title]);
+
   const fetchData = async () => {
     try {
       setLoading(true);
@@ -112,26 +131,25 @@ const TheorieManager = () => {
       `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`
     );
 
-    if (newWindow) {
-      setPreviewWindow(newWindow);
-
-      // Envoyer le contenu initial quand la fenêtre est prête
-      const checkReady = setInterval(() => {
-        if (newWindow.closed) {
-          clearInterval(checkReady);
-          setPreviewWindow(null);
-        } else {
-          newWindow.postMessage({
-            type: 'PREVIEW_UPDATE',
-            content: formData.content,
-            title: formData.title || 'Aperçu'
-          }, window.location.origin);
-        }
-      }, 100);
-
-      // Arrêter de vérifier après 2 secondes
-      setTimeout(() => clearInterval(checkReady), 2000);
+    // window.open renvoie null (ou une fenêtre déjà fermée) si le navigateur
+    // bloque le popup — sans ce contrôle, l'échec est silencieux et donne
+    // l'impression que la preview "ne se synchronise pas".
+    if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
+      alert('La fenêtre de preview a été bloquée par le navigateur. Autorisez les popups pour ce site puis réessayez.');
+      return;
     }
+
+    setPreviewWindow(newWindow);
+
+    // Le contenu initial est envoyé dès réception du message PREVIEW_READY
+    // (voir le useEffect dédié). On surveille juste ici la fermeture manuelle
+    // de la fenêtre pour réinitialiser l'état côté admin.
+    const checkClosed = setInterval(() => {
+      if (newWindow.closed) {
+        clearInterval(checkClosed);
+        setPreviewWindow(null);
+      }
+    }, 500);
   };
 
   const insertImageTemplate = (type) => {
@@ -177,9 +195,7 @@ const TheorieManager = () => {
     }
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
+  const saveTheorie = async (closeAfter) => {
     if (!formData.chapitre_id) {
       setMessage({ type: 'error', text: 'Veuillez sélectionner un chapitre' });
       return;
@@ -190,16 +206,33 @@ const TheorieManager = () => {
         await updateTheorie(editingTheorie.id, formData);
         setMessage({ type: 'success', text: 'Théorie mise à jour avec succès' });
       } else {
-        await createTheorie(formData);
+        const result = await createTheorie(formData);
         setMessage({ type: 'success', text: 'Théorie créée avec succès' });
+        // Bascule en mode édition pour pouvoir continuer sans tout perdre
+        if (result.theorie) {
+          setEditingTheorie(result.theorie);
+        }
       }
 
-      setShowEditor(false);
+      if (closeAfter) {
+        setShowEditor(false);
+        setEditingTheorie(null);
+        setFormData({ chapitre_id: '', title: '', content: '', order_index: '', estimated_time: '' });
+      }
       fetchData();
     } catch (error) {
       console.error('Erreur:', error);
       setMessage({ type: 'error', text: `Erreur: ${error.response?.data?.error || error.message}` });
     }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    await saveTheorie(true);
+  };
+
+  const handleSaveWithoutClosing = async () => {
+    await saveTheorie(false);
   };
 
   const handleDelete = async (id) => {
@@ -357,8 +390,15 @@ const TheorieManager = () => {
             </div>
 
             <div className="editor-actions">
+              <button
+                type="button"
+                className="btn btn-secondary btn-block"
+                onClick={handleSaveWithoutClosing}
+              >
+                💾 Enregistrer
+              </button>
               <button type="submit" className="btn btn-primary btn-block">
-                💾 {editingTheorie ? 'Mettre à jour' : 'Créer'}
+                ✅ {editingTheorie ? 'Enregistrer et fermer' : 'Créer'}
               </button>
             </div>
           </div>
