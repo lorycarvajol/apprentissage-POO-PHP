@@ -34,7 +34,7 @@ if (Test-PortListening 3306) {
     if (-not $started) {
         Start-Process -FilePath $MysqldExe -ArgumentList "--defaults-file=`"$MysqldIni`"", "--console" `
             -RedirectStandardOutput "$RepoRoot\backend\mysql-manual.log" `
-            -RedirectStandardError "$RepoRoot\backend\mysql-manual.log" -WindowStyle Hidden
+            -RedirectStandardError "$RepoRoot\backend\mysql-manual-err.log" -WindowStyle Hidden
         Write-Output "mysqld (mysql9.1.0) lance manuellement sur le port 3306."
     }
 }
@@ -46,7 +46,7 @@ if (Test-PortListening 8000) {
     Start-Process -FilePath $PhpBin -ArgumentList "-S", "localhost:8000", "-t", "public/" `
         -WorkingDirectory "$RepoRoot\backend" `
         -RedirectStandardOutput "$RepoRoot\backend\php-server.log" `
-        -RedirectStandardError "$RepoRoot\backend\php-server.log" -WindowStyle Hidden
+        -RedirectStandardError "$RepoRoot\backend\php-server-err.log" -WindowStyle Hidden
     Write-Output "Backend PHP 8.2.26 lance sur http://localhost:8000"
 }
 
@@ -58,6 +58,6 @@ if ($viteAlreadyRunning) {
     Start-Process -FilePath "npm.cmd" -ArgumentList "run", "dev" `
         -WorkingDirectory "$RepoRoot\frontend" `
         -RedirectStandardOutput "$RepoRoot\frontend\vite.log" `
-        -RedirectStandardError "$RepoRoot\frontend\vite.log" -WindowStyle Hidden
+        -RedirectStandardError "$RepoRoot\frontend\vite-err.log" -WindowStyle Hidden
     Write-Output "Frontend lance. Verifie frontend/vite.log pour l'URL exacte (port 51xx)."
 }
