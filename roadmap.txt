@@ -5,7 +5,7 @@ Plateforme d'apprentissage interactive permettant d'apprendre la POO en PHP avec
 
 Ce document a été réécrit pour refléter l'état réel du projet plutôt qu'un planning théorique d'équipe : c'est un projet solo, déjà largement fonctionnel, pas un plan de sprint à venir. Statuts : ✅ fait · 🟡 partiel · ⬜ pas commencé.
 
-Extension envisagée : faire précéder les 6 modules POO actuels d'un tronc commun PHP procédural (syntaxe, structures de contrôle, fonctions, tableaux...) pour que l'apprenant se familiarise avec le langage avant d'aborder l'objet — voir la section dédiée plus bas.
+Extension terminée : les 6 modules POO actuels sont désormais précédés d'un tronc commun PHP procédural (syntaxe, structures de contrôle, fonctions, tableaux, chaînes, dates, erreurs) pour que l'apprenant se familiarise avec le langage avant d'aborder l'objet — voir la section dédiée plus bas.
 
 ---
 
@@ -79,49 +79,120 @@ Extension envisagée : faire précéder les 6 modules POO actuels d'un tronc com
 
 ---
 
-## ⬜ Extension planifiée : tronc commun PHP procédural (avant la POO)
+## ✅ Extension terminée : tronc commun PHP procédural (avant la POO)
 
-Idée : avant d'attaquer la POO, l'apprenant traverse un tronc commun sur le PHP procédural (syntaxe, structures de contrôle, fonctions, tableaux, chaînes, erreurs) pour être à l'aise avec le langage avant d'aborder les concepts objets. La plateforme démarrerait donc sur ce tronc commun, puis enchaînerait sur les 6 modules POO déjà existants.
+Idée : avant d'attaquer la POO, l'apprenant traverse un tronc commun sur le PHP procédural (syntaxe, structures de contrôle, fonctions, tableaux, chaînes, dates, erreurs) pour être à l'aise avec le langage avant d'aborder les concepts objets. La plateforme démarre donc sur ce tronc commun, puis enchaîne sur les 6 modules POO déjà existants.
 
-Même granularité que le contenu POO actuel (6 modules / 18 chapitres, théories + exercices par chapitre) pour rester cohérent avec le reste de la plateforme :
+Même granularité que le contenu POO actuel (6 modules / 18 chapitres, théories + exercices par chapitre) pour rester cohérent avec le reste de la plateforme. Numérotation du tronc commun en 1-6 (pas de lettres) pour rester cohérent avec le style du reste de la plateforme.
 
-### Module A — Bases du langage PHP
+**État final (6/6 modules créés)** : 12 modules en base au total (36 chapitres, 124 théories, 87 exercices, contre 6/18/70/51 avant le début de l'extension — le contenu de la plateforme a donc doublé). Le tronc commun occupe `order_index` 1-6, les modules POO 7-12, exactement comme prévu dès le départ.
+
+### ✅ Module 1 — Bases du langage PHP (créé en base, module_id=8)
 - Ch1. Environnement et syntaxe (balises `<?php`, `echo`/`print`, commentaires, variables, types scalaires, `var_dump`)
 - Ch2. Opérateurs et expressions (arithmétiques, comparaison stricte/faible, logiques, concaténation, précédence)
 - Ch3. Structures conditionnelles (`if`/`elseif`/`else`, `switch`, `match`, ternaire, null coalescing `??`/`??=`)
+- Pas de fichier d'illustrations : contenu surtout syntaxique (opérateurs, mots-clés), peu de concepts qui gagnent à être schématisés par rapport au reste du module.
 
-### Module B — Boucles et tableaux
+### ✅ Module 2 — Boucles et tableaux (créé en base, module_id=9)
 - Ch4. Boucles (`while`, `do-while`, `for`, `foreach`, `break`/`continue`)
 - Ch5. Tableaux indexés et associatifs (création, parcours, fonctions courantes : `count`, `in_array`, `array_key_exists`...)
 - Ch6. Tableaux multidimensionnels et fonctions avancées (`array_map`/`array_filter`/`array_reduce`, tri `sort`/`usort`)
+- Fichiers d'illustrations créés : `docs/ILLUSTRATIONS-PROC-CHAPITRE4.md`, `-5.md`, `-6.md` (préfixe `PROC-` pour ne pas entrer en collision avec les `ILLUSTRATIONS-CHAPITRE1-18.md` existants, qui numérotent les chapitres POO).
 
-### Module C — Fonctions et organisation du code
+### ✅ Module 3 — Fonctions et organisation du code (créé en base, module_id=10)
 - Ch7. Déclarer et utiliser des fonctions (paramètres, valeurs par défaut, typage, retour)
 - Ch8. Portée et fonctions avancées (`global`/`static`, arguments variadiques, fonctions anonymes/arrow functions, récursivité)
 - Ch9. Inclusion de fichiers (`include`/`require`/`_once`, organisation d'un script multi-fichiers)
+- Fichiers d'illustrations créés : `docs/ILLUSTRATIONS-PROC-CHAPITRE8.md` (portée locale/globale, pile d'appels récursifs) et `-9.md` (arborescence config/fonctions/index). Pas de fichier pour Ch7 (déclaration de fonction basique, textuel comme le Module 1).
+- ⚠️ Limite technique découverte en construisant ce module : `CodeExecutionService` n'exécute qu'**un seul fichier PHP par soumission** (`open_basedir` restreint au dossier scratch, qui ne contient que `submission.php`, pas d'éditeur multi-fichiers côté frontend). Un exercice testant littéralement plusieurs fichiers `require()`/`include()` séparés n'est donc pas réalisable avec l'infra actuelle. La théorie du Ch9 explique la vraie syntaxe multi-fichiers ; les exercices portent sur l'équivalent le plus proche testable en un seul fichier (garde `function_exists()`, extraction de fonction). À garder en tête si l'éditeur multi-fichiers mentionné plus bas dans "Ce qui reste à faire" est un jour implémenté : ce serait l'occasion de réécrire ces 2 exercices en vrais exercices multi-fichiers.
 
-### Module D — Chaînes, dates et données
+### ✅ Module 4 — Chaînes, dates et données (créé en base, module_id=11)
 - Ch10. Fonctions de chaînes de caractères (formatage, recherche, découpage, `sprintf`)
 - Ch11. Expressions régulières de base (`preg_match`, `preg_replace`)
 - Ch12. Dates et formats (`date()`, notions de base de `DateTime`)
+- Fichiers d'illustrations créés : `docs/ILLUSTRATIONS-PROC-CHAPITRE10.md` (anatomie indexée d'une chaîne pour `substr`), `-11.md` (anatomie d'une regex, groupes de capture `preg_match`), `-12.md` (frise chronologique pour `DateTime::diff`).
 
-### Module E — Entrées, erreurs et fichiers
+### ✅ Module 5 — Entrées, erreurs et fichiers (créé en base, module_id=12)
 - Ch13. Gestion des erreurs en procédural (`try`/`catch` sur les fonctions natives qui lèvent des exceptions, validation d'entrées)
 - Ch14. Superglobales et formulaires (`$_GET`/`$_POST`/`$_SESSION`, validation basique)
 - Ch15. Fichiers et données (lecture/écriture de fichiers simples, `json_encode`/`json_decode`)
+- Fichiers d'illustrations créés : `docs/ILLUSTRATIONS-PROC-CHAPITRE13.md` (flux try/catch/finally), `-14.md` (formulaire HTML → `$_POST`), `-15.md` (correspondance tableau PHP ↔ JSON).
+- ⚠️ Nouvelles limites techniques découvertes en construisant ce module :
+  - Ch14 : `$_SESSION` nécessiterait `session_start()`, qui écrit un fichier de session hors du dossier scratch autorisé par `open_basedir` — la théorie l'explique, mais aucun exercice ne l'utilise. `$_GET`/`$_POST` restent testables en les peuplant manuellement dans le script (`$_GET['x'] = '...'`), ce qui reste un PHP parfaitement valide même hors contexte HTTP réel.
+  - Ch15 : `fopen`/`fwrite`/`file_get_contents`/`file_put_contents` sont dans la liste `disable_functions` de `CodeExecutionService` — aucun accès fichier réel n'est possible dans le sandbox. La théorie explique la vraie syntaxe (utile pour un vrai projet), mais les exercices ne portent que sur `json_encode`/`json_decode` (seule partie du chapitre réellement exécutable).
 
-### Module F — Pont vers la POO
-- Ch16. Pourquoi la POO ? Limites concrètes du procédural sur un cas qui grossit (duplication, état dispersé)
+### ✅ Module 6 — Pont vers la POO (créé en base, module_id=13)
+- Ch16. Pourquoi la POO ? Limites concrètes du procédural sur un cas qui grossit (duplication, état dispersé) — réutilise directement `procedural-vs-oop.png` (déjà présent dans `frontend/public/images/module1-chap1/`, illustré dans `docs/ILLUSTRATIONS-CHAPITRE1.md`) plutôt que de dupliquer un schéma équivalent.
 - Ch17. Structurer les données avant la POO (tableaux associatifs comme "pseudo-objets", et leurs limites)
-- Ch18. Premiers pas de refactorisation vers des classes (aperçu qui prépare directement le Module 1 "Fondamentaux de la POO")
+- Ch18. Premiers pas de refactorisation vers des classes (aperçu qui prépare directement le module POO "Fondamentaux de la POO")
+- Fichiers d'illustrations créés : `docs/ILLUSTRATIONS-PROC-CHAPITRE17.md` (pseudo-objet vs vrai objet) et `-18.md` (correspondance code-à-code fonction → méthode). Pas de fichier pour Ch16 (réutilise l'image POO existante, voir ci-dessus).
+- Contenu 100% procédural (jamais le mot-clé `class`) : ce module prépare le terrain sans empiéter sur le module POO suivant, qui reprend d'ailleurs le même exemple (compte bancaire) pour montrer sa version objet.
 
 ### Notes techniques d'implémentation
-- ⬜ Aucun changement de schéma nécessaire : `modules`/`chapitres`/`theories`/`exercices` sont déjà génériques, le contenu procédural se crée via le panel `/admin` existant (`ModuleManager`/`ChapitreManager`/`TheorieManager`/`ExerciceManager`), comme pour les modules POO.
-- ⬜ `CodeExecutionService` (exécution via `proc_open`) fonctionne déjà pour du PHP procédural sans changement — les exercices actuels sont eux-mêmes du procédural en interne (scripts CLI), seule la *notion enseignée* change.
-- ⬜ Ordonnancement : les nouveaux modules doivent avoir `order_index` 1-6 et les modules POO existants passer de 1-6 à 7-12 pour que le tronc commun s'affiche en premier. Les badges (`badges.condition_value`) référencent `module_id` (clé primaire), pas `order_index` — donc ce renumérotage n'impacte pas les conditions de badges existantes (ex. "Débutant" sur `module_id: 1`, "Survivant de PDO" sur `module_id: 6`).
+- ✅ Aucun changement de schéma nécessaire : `modules`/`chapitres`/`theories`/`exercices` sont déjà génériques, le contenu procédural se crée via un script de seed direct (`backend/database/seed_module_procedural_*.php`), comme les scripts `seed_moduleX_content.php` existants pour la POO.
+- ✅ `CodeExecutionService` (exécution via `proc_open`) fonctionne déjà pour du PHP procédural sans changement — vérifié en exécutant chaque `solution_code`/`starter_code` des 6 modules du tronc commun dans le vrai sandbox avant de les considérer comme faits (y compris `preg_match`/`preg_replace`, `DateTime`, `try`/`catch` sur des erreurs natives, `$_GET`/`$_POST` peuplés manuellement, `json_encode`/`json_decode`). Limites découvertes au passage, toutes documentées sous le module concerné : un seul fichier PHP exécuté par soumission (Module 3), pas d'accès fichier réel ni de `session_start()` fonctionnel (Module 5) — la liste `disable_functions` bloque `fopen`/`fwrite`/`file_get_contents`/`file_put_contents`, et `open_basedir` empêcherait de toute façon l'écriture du fichier de session hors du dossier scratch.
+- ✅ Ordonnancement : chaque script de seed décalait les modules POO d'un cran (`UPDATE modules SET order_index = order_index + 1 WHERE order_index >= N`) pour insérer le nouveau module à sa place. **Bug rencontré** : cette condition `>= N` matchait aussi les modules POO déjà décalés loin devant (pas seulement le strict nécessaire), donc chaque script suivant les redécalait une fois de plus — au final les modules POO se sont retrouvés à `order_index` 12-17 (au lieu de 7-12), avec un trou 7-11 sans aucun module. Corrigé après la création du Module 6 par un renumérotage complet en une passe (tri par `order_index` actuel, puis réaffectation de 1 à 12 dans cet ordre) — état final propre et contigu, vérifié en base. Les badges (`badges.condition_value`) référencent `module_id` (clé primaire), pas `order_index` — donc ni le bug ni sa correction n'ont affecté les conditions de badges existantes (ex. "Débutant" sur `module_id: 1`, "Survivant de PDO" sur `module_id: 6`).
 - ⬜ `PhpCheatSheet` (frontend) et la doc `docs/IMAGES-GUIDE.md` restent valables tels quels ; le cheat-sheet pourrait néanmoins gagner une section procédurale de base.
-- ⬜ Gamification : les badges de progression génériques (`complete_chapter`, `complete_module`, streaks) s'appliquent tels quels aux nouveaux modules ; envisager un badge dédié pour la fin du tronc commun (ex. "Prêt pour l'objet").
+- ✅ Gamification : les badges de progression génériques (`complete_chapter`, `complete_module`, streaks) s'appliquent tels quels aux nouveaux modules. `complete_all_modules` (badge "Expert POO") comptait `SELECT COUNT(*) FROM chapitres` sans filtre, donc exigeait désormais les 36 chapitres (procédural + POO) au lieu des 18 chapitres POO d'origine — **corrigé** : `GamificationService::isConditionMet()` (`backend/src/Services/GamificationService.php`) accepte maintenant un `module_ids` optionnel dans `condition_value` pour restreindre le décompte à un sous-ensemble de modules (référence par `module_id`, stable même si `order_index` change) ; le badge "Expert POO" a été mis à jour avec `{"module_ids": [1,2,3,4,5,6]}` (les 6 modules POO). Testé de bout en bout : un utilisateur ayant complété uniquement les 18 chapitres POO (progression insérée manuellement, tronc commun non touché) obtient bien "Expert POO". Reste ⬜ : un badge dédié pour la fin du tronc commun (ex. "Prêt pour l'objet") n'existe pas encore, pourrait être ajouté sur le même modèle (`complete_module`, `module_id` du Module 6 "Pont vers la POO").
 - ⬜ Naming à trancher : garder un seul niveau "modules" continu (1-12) comme aujourd'hui, ou introduire une notion de "parcours"/"track" (procédural vs POO) si on veut plus tard proposer d'autres troncs communs — pas nécessaire pour une première version, juste à garder en tête si l'idée est amenée à grandir.
+
+### Audit de numérotation (post-Module 6)
+
+Demandé explicitement après la création du Module 6 : vérifier que la numérotation modules/chapitres est correcte partout, pas seulement en base.
+
+- ✅ **Bug trouvé et corrigé — continuité des chapitres** : les chapitres POO utilisent une numérotation **globale continue 1-18** à travers les 6 modules (ex. "Encapsulation" a des chapitres `order_index` 4,5,6, pas 1,2,3) — convention déjà documentée dans `CLAUDE.md` ("Module 2 (Ch. 4-6)"...) et déjà utilisée avant l'extension. Mes 6 modules procéduraux redémarraient à 1,2,3 à chaque module, ce qui aurait affiché des numéros de chapitre incohérents à l'écran (le frontend affiche `chapitre.order_index` brut, pas une position calculée). Corrigé par un renumérotage en une passe : le tronc commun a maintenant sa propre continuité 1-18, la POO garde la sienne 1-18 (deux parcours parallèles, chacun cohérent en interne) — vérifié via requête SQL après correction.
+- ✅ **Bug trouvé et corrigé — texte de badge obsolète** : le badge "Débutant" (`module_id: 1`) avait pour description littérale "Complétez le Module 1", qui affichait maintenant un module différent de celui réellement visé (le Module 1 affiché est désormais "Bases du langage PHP", pas "Fondamentaux de la POO"). Description changée pour référencer le module par son nom plutôt qu'un numéro fragile : "Complétez le module \"Fondamentaux de la POO\"".
+- ✅ **Bug trouvé et corrigé — fil d'Ariane `ChapitrePage.jsx`** : affichait `Module {chapitre.module_id}` (l'ID technique brut), pas un vrai numéro — bug préexistant, invisible avant car `module_id` coïncidait avec `order_index` pour les modules POO (ids 1-6 = order_index 1-6 à l'origine). Devenu visible avec les nouveaux modules (ids 8-13, order_index 1-6). Corrigé : `ChapitreController::showWithContent` (`backend/src/Controllers/ChapitreController.php`) inclut désormais l'objet `module` complet dans sa réponse ; `ChapitrePage.jsx` affiche `Module {module.order_index}` au lieu de l'ID. Vérifié via l'API réelle (`/api/chapitres/22/content` → module Module 1 ; `/api/chapitres/1/content` → module Module 7, correct).
+- ✅ Vérifié sans problème : `modules.order_index` contigu 1-12, aucun doublon `(module_id, order_index)` dans `chapitres`, `theories`/`exercices` correctement numérotées 1..N par chapitre (ces dernières sont de toute façon affichées par position de tableau côté frontend, pas par `order_index`, donc non impactées par nature).
+
+### Refonte de l'admin — Gestion des Chapitres (fait)
+
+Suite de l'audit de numérotation : le panel `/admin` → Chapitres affichait une seule table plate de 36 lignes, triée par `chapitres.module_id` (clé technique, sans rapport avec l'ordre réel d'affichage depuis l'ajout du tronc commun) — illisible pour retrouver les chapitres d'un module donné, et le bouton "+ Nouveau Chapitre" suggérait un `order_index` par défaut égal à `chapitres.length + 1` (le nombre total de chapitres tous modules confondus), une valeur sans rapport avec le module réellement choisi.
+
+- ✅ **Backend** : `Chapitre::findAll()` (`backend/src/Models/Chapitre.php`) trie désormais par `modules.order_index` (jointure) puis `chapitres.order_index`, au lieu de `chapitres.module_id` — la liste API reflète enfin l'ordre réel du parcours.
+- ✅ **Frontend** (`frontend/src/components/admin/ChapitreManager.jsx`) : chapitres regroupés par module (sections repliables/dépliables), modules eux-mêmes triés par `order_index`, en-tête de section = "Module {order_index} — {titre}" + compteur de chapitres. Bouton "+ Ajouter un chapitre à ce module" par section, en plus du bouton global.
+- ✅ **Suggestion d'ordre intelligente** : le formulaire de création calcule désormais `max(order_index existants du module choisi) + 1` (au lieu de la longueur globale), recalculé automatiquement si l'admin change le module dans le formulaire.
+- ✅ Vérifié visuellement (Playwright, compte admin temporaire créé puis supprimé après test) : les 12 modules s'affichent dans le bon ordre (tronc commun 1-6, puis POO 7-12), le repli/dépli fonctionne, la modale "Nouveau chapitre" pré-sélectionne le premier module et suggère le bon `order_index` suivant. Aucune erreur console liée au changement (les 401 observés sont le comportement normal de bootstrap silencieux de `AuthContext` avant connexion, pas une régression).
+### Refonte de l'admin — Gestion des Exercices (fait, + bug bloquant corrigé)
+
+Même traitement que les Chapitres/Théories, avec une découverte majeure au passage : **l'onglet Exercices n'a jamais eu de backend fonctionnel**.
+
+- ✅ **Bug bloquant corrigé — aucune route API** : `ExerciceController` ne contenait qu'une méthode `submit()` ; ni `index`/`show`/`store`/`update`/`destroy`, ni les routes `GET/POST/PUT/DELETE /api/exercices[/{id}]` n'existaient dans `public/index.php`. Le frontend (`ExerciceManager.jsx`) appelait ces endpoints depuis toujours → 404 systématique sur toute action (lister, créer, modifier, supprimer un exercice). Ajouté les 5 méthodes manquantes (mêmes conventions que `TheorieController`) et les routes correspondantes, gate `AuthMiddleware::requireAdmin()` sur les 5 (y compris les GET, contrairement à Chapitres/Théories : `toArray(true)` inclut `solution_code`, qui ne doit jamais être exposé à un utilisateur non-admin).
+- ✅ **Bug corrigé — champ solution_code absent du formulaire admin** : sans lui, un exercice créé via l'interface avait `solution_code = null`, rendant la correction automatique impossible (comparaison de sortie contre du code vide). Ajouté au formulaire (`ExerciceManager.jsx`), avec l'explication de son rôle (`CodeExecutionService` compare sa sortie à celle soumise par l'apprenant).
+- ✅ **Backend** : `Exercice::findAll()` avait le même défaut de tri que `Chapitre`/`Theorie` (`chapitre_id` technique) — corrigé avec la même double jointure.
+- ✅ **Frontend** : même regroupement Module › Chapitre que Théories, bouton d'ajout rapide par chapitre, suggestion d'ordre intelligente, libellés de select non ambigus.
+- ✅ Vérifié de bout en bout avec un compte admin temporaire (créé puis supprimé) : navigation SPA jusqu'à l'onglet Exercices (un premier essai avec rechargement complet de page a révélé que le token d'accès en mémoire ne survit pas à un hard-reload, comportement normal de l'architecture access-token-en-mémoire + refresh-cookie — pas un bug), création réelle d'un exercice via le formulaire (avec `solution_code` rempli), apparition immédiate dans la liste groupée, puis suppression de l'exercice et du compte de test.
+
+### Refonte de la présentation — sidebar de modules (fait)
+
+Sur retour utilisateur après la première version groupée (sections repliables empilées) : listes fermées par défaut pour plus de visibilité d'ensemble, et une vraie sidebar de modules dont la largeur ne bouge jamais selon ce qui est affiché à droite.
+
+- ✅ **Nouveau layout à deux colonnes** (`Chapitre`/`Theorie`/`ExerciceManager.jsx` + `Admin.css`, classes `.content-manager-layout/-sidebar/-main`) : sidebar de largeur fixe (280px) listant les 12 modules (badge d'ordre + titre + compteur), panneau principal à droite affichant le détail du module sélectionné. Remplace l'ancien pattern "sections empilées avec repli/dépli" (`collapsedModules`/`toggleModuleCollapsed`, retiré des 3 managers).
+- ✅ **Fermé par défaut** : `selectedModuleId` initialisé à `null`, aucun module sélectionné à l'ouverture — la sidebar seule donne une vue d'ensemble compacte des 12 modules, rien ne s'affiche tant que l'admin n'a pas cliqué. Un état vide invite à sélectionner un module (`.content-manager-empty`).
+- ✅ **Largeur stable** : la sidebar a une largeur fixe (`flex: 0 0 280px`), le panneau principal est `flex: 1` — sélectionner un module ne change jamais la largeur de la mise en page, seul son contenu (hauteur) varie. Responsive : sidebar passe en pleine largeur au-dessus du panneau sous 900px.
+- ✅ Amélioration incidente : le bouton global "+ Nouveau/Nouvelle X" pré-remplit désormais le module/chapitre actuellement sélectionné dans la sidebar (au lieu de toujours retomber sur le tout premier), cohérent avec le contexte dans lequel l'admin se trouve.
+- ✅ Vérifié visuellement sur les 3 onglets (Chapitres, Théories, Exercices) avec un compte admin temporaire : état par défaut (rien sélectionné), sélection d'un module simple (3 chapitres) et d'un module dense (Module 12, 4 chapitres / 12 exercices) — largeur de la sidebar identique dans tous les cas, aucune régression console.
+
+### Glitch au changement d'onglet + harmonisation du Modules (fait)
+
+Retour utilisateur : un "glitch" perceptible à chaque changement d'onglet, et l'onglet Modules qui ne correspondait pas visuellement aux 3 autres (nouvellement passés en sidebar).
+
+- ✅ **Cause du glitch identifiée** : `AdminPage.jsx` rendait les 4 managers de façon conditionnelle (`{activeTab === 'x' && <XManager />}`). React démonte alors complètement le composant de l'onglet quitté et remonte de zéro celui de l'onglet visé à **chaque** clic — ce qui déclenche un nouveau `fetchData()`, réaffiche le spinner de chargement le temps de la requête, et perd tout état local (module sélectionné dans la sidebar, filtre, etc.). C'est ce cycle démontage/spinner/remontage qui se percevait comme un glitch.
+- ✅ **Corrigé** : les 4 managers restent maintenant montés en permanence (`AdminPage.jsx`), seule leur visibilité change (`style={{ display: activeTab === 'x' ? 'block' : 'none' }}`), plus jamais démontés. Conséquence : chaque manager ne fait son fetch qu'une seule fois (au premier chargement de la page Admin, en parallèle pour les 4), et rechanger d'onglet ensuite est instantané, sans requête ni spinner.
+- ✅ Vérifié avec Playwright (compte admin temporaire) : 27 requêtes `/api/*` après le chargement initial de la page Admin, encore 27 après plusieurs allers-retours entre les 4 onglets (aucune requête supplémentaire = aucun remontage) ; le module sélectionné dans la sidebar Modules reste actif après être passé par Chapitres/Théories/Exercices et être revenu.
+- ✅ **`ModuleManager.jsx` harmonisé** avec le même modèle sidebar + panneau que les 3 autres (au lieu de son ancienne table plate) : sidebar de modules (badge d'ordre + titre + badge "Brouillon" si non publié), panneau principal affichant le détail du module sélectionné (titre, description, statut, boutons Modifier/Supprimer). Le contenu créé/modifié passe toujours par la même modale qu'avant. Sélection réinitialisée automatiquement si le module actuellement affiché est supprimé.
+- 🟡 **Première tentative insuffisante** : `scrollbar-gutter: stable` posé sur `:root` (`frontend/src/index.css`) pour réserver l'espace de la scrollbar verticale — mais cette propriété n'a d'effet que si `overflow` n'est pas `visible` (valeur par défaut sur `<html>`), donc silencieusement sans effet tant que `overflow-y: auto` n'est pas aussi explicitement posé. Corrigé en ajoutant `overflow-y: auto` ; vérifié via `getComputedStyle` que les deux propriétés sont bien actives.
+- ✅ **Cause réelle du décalage de la barre d'onglets identifiée** (retour utilisateur précisant que c'est spécifiquement 📚 Modules/📖 Chapitres/📝 Théories/💻 Exercices qui bougent en position et en largeur) : ce n'était pas la scrollbar, mais `.admin-page` (`max-width: 1400px; margin: 0 auto;`, sans `width` explicite) qui perdait son comportement de stretch. `.main-content` (`Layout.css`) est un conteneur flex en colonne ; des marges horizontales `auto` sur un enfant flex désactivent `align-items: stretch` sur l'axe transversal (comportement standard mais contre-intuitif de Flexbox) — `.admin-page` se redimensionnait donc selon le contenu de l'onglet actif (mesuré : de 888px à 1385px de large rien qu'en changeant de sélection) au lieu de toujours occuper la largeur disponible, entraînant toute la page avec lui, y compris la barre d'onglets.
+- ✅ **Corrigé** : ajout de `width: 100%` (+ `box-sizing: border-box` pour que le padding existant ne dépasse pas ce 100%) sur `.admin-page` (`Admin.css`). Vérifié par mesure directe (Playwright, `getBoundingClientRect()` de `.admin-tabs`) : position et largeur strictement identiques (`x: 40, width: 1305`) sur tous les onglets et sélections testées, y compris en alternant entre l'état vide et l'état le plus dense (Théories, module 7, page passant de ~1094px à ~1730px de haut).
+
+### Refonte de l'admin — Gestion des Théories (fait)
+
+Même traitement que les Chapitres, avec un niveau de découpage supplémentaire (Module › Chapitre › Théories), sur demande explicite ("même modèle que pour les chapitres avec un découpage logique").
+
+- ✅ **Backend** : `Theorie::findAll()` (`backend/src/Models/Theorie.php`) triait par `chapitre_id` (clé technique, même défaut que `Chapitre::findAll()` avant correction) ; trie désormais par `modules.order_index` → `chapitres.order_index` → `theories.order_index` (double jointure).
+- ✅ **Frontend** (`TheorieManager.jsx`) : vue liste regroupée en deux niveaux — sections par module (repliables, en-tête "Module N — titre" + compteur de théories), puis sous-sections par chapitre à l'intérieur ("Chapitre M : titre") avec leur propre mini-table. Bouton "+ Ajouter une théorie à ce chapitre" par sous-section. L'éditeur plein écran (Monaco) n'a pas été touché, seul le select "Chapitre *" affiche maintenant un libellé sans ambiguïté ("Module N › Chapitre M : titre" au lieu du titre seul, qui pouvait prêter à confusion entre deux chapitres de modules différents).
+- ✅ Suggestion d'ordre intelligente identique au modèle Chapitres : `max(order_index des théories du chapitre choisi) + 1`, recalculée si le chapitre change dans le formulaire.
+- ✅ Vérifié visuellement (Playwright, compte admin temporaire créé puis supprimé après test) : les 12 modules et leurs chapitres s'affichent regroupés dans le bon ordre, le repli/dépli fonctionne, l'ajout rapide depuis un chapitre précis pré-sélectionne bien "Module 1 › Chapitre 2 : Opérateurs..." avec l'ordre suggéré à 4 (ce chapitre a déjà 3 théories). Aucune erreur console liée au changement.
 
 ---
 

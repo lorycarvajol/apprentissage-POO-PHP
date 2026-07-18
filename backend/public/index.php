@@ -133,6 +133,26 @@ $router->group('api/theories', function($router) {
 
 // Routes exercices
 $router->group('api/exercices', function($router) {
+    $router->get('', function() {
+        if (!AuthMiddleware::requireAdmin()) return;
+        ExerciceController::index();
+    });
+    $router->get('{id}', function($id) {
+        if (!AuthMiddleware::requireAdmin()) return;
+        ExerciceController::show($id);
+    });
+    $router->post('', function() {
+        if (!AuthMiddleware::requireAdmin()) return;
+        ExerciceController::store();
+    });
+    $router->put('{id}', function($id) {
+        if (!AuthMiddleware::requireAdmin()) return;
+        ExerciceController::update($id);
+    });
+    $router->delete('{id}', function($id) {
+        if (!AuthMiddleware::requireAdmin()) return;
+        ExerciceController::destroy($id);
+    });
     $router->post('{id}/submit', [ExerciceController::class, 'submit']);
 });
 

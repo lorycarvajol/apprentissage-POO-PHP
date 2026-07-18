@@ -136,15 +136,20 @@ class Theorie
     }
 
     /**
-     * Récupérer toutes les théories
+     * Récupérer toutes les théories, triées selon l'ordre d'affichage réel
+     * (modules.order_index puis chapitres.order_index) plutôt que par les id
+     * techniques : les deux ne coïncident plus depuis l'ajout du tronc
+     * commun procédural avant les modules POO existants (voir Chapitre::findAll).
      */
     public static function findAll(): array
     {
         $db = Database::getConnection();
 
         $stmt = $db->prepare("
-            SELECT * FROM theories
-            ORDER BY chapitre_id ASC, order_index ASC
+            SELECT theories.* FROM theories
+            INNER JOIN chapitres ON chapitres.id = theories.chapitre_id
+            INNER JOIN modules ON modules.id = chapitres.module_id
+            ORDER BY modules.order_index ASC, chapitres.order_index ASC, theories.order_index ASC
         ");
         $stmt->execute();
 

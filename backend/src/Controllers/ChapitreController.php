@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\Chapitre;
+use App\Models\Module;
 use App\Helpers\Response;
 
 class ChapitreController
@@ -107,8 +108,11 @@ class ChapitreController
                 return;
             }
 
+            $module = Module::findById($data['chapitre']->getModuleId());
+
             Response::success([
                 'chapitre' => $data['chapitre']->toArray(),
+                'module' => $module?->toArray(),
                 'theories' => array_map(fn($theorie) => $theorie->toArray(), $data['theories']),
                 'exercices' => array_map(fn($exercice) => $exercice->toArray(false), $data['exercices'])
             ], 200);

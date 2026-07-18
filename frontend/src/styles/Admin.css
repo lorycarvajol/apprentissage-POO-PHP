@@ -1,9 +1,18 @@
 /* Admin Page Styles */
 
 .admin-page {
+  /* width: 100% est nécessaire ici : .main-content (Layout.css) est un
+     conteneur flex en colonne, et des marges horizontales auto (pour
+     centrer) désactivent le stretch par défaut (align-items: stretch) sur
+     l'axe transversal — sans ce width, .admin-page se redimensionne selon
+     le contenu de l'onglet actif au lieu de toujours remplir l'espace
+     disponible, ce qui décalait toute la page (dont la barre d'onglets) à
+     chaque changement d'onglet. */
+  width: 100%;
   max-width: 1400px;
   margin: 0 auto;
   padding: 40px;
+  box-sizing: border-box;
 }
 
 .admin-header {
@@ -275,6 +284,193 @@ textarea.form-control {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.form-hint {
+  margin: 8px 0 0 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+/* Chapitre/Théorie/Exercice managers : sidebar de modules + panneau de
+   contenu. La largeur des deux colonnes est fixe (sidebar) / stable (panneau
+   flex) : sélectionner un module change le contenu affiché, jamais la mise
+   en page globale. */
+.content-manager-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.content-manager-sidebar {
+  flex: 0 0 280px;
+  width: 280px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  overflow: hidden;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.content-manager-sidebar-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--bg-card);
+  border: none;
+  border-bottom: 1px solid var(--border-color);
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+}
+
+.content-manager-sidebar-item:last-child {
+  border-bottom: none;
+}
+
+.content-manager-sidebar-item:hover {
+  background: var(--bg-subtle);
+}
+
+.content-manager-sidebar-item.active {
+  background: var(--bg-subtle);
+  box-shadow: inset 3px 0 0 var(--brand-start);
+}
+
+.content-manager-sidebar-order {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-on-brand);
+  background: var(--brand-gradient);
+  padding: 3px 9px;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+.content-manager-sidebar-title {
+  color: var(--text-primary);
+  font-weight: 500;
+  font-size: 14px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.content-manager-sidebar-count {
+  color: var(--text-secondary);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.content-manager-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.content-manager-empty {
+  border: 1px dashed var(--border-color);
+  border-radius: 10px;
+  padding: 60px 20px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.module-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.module-panel-order {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-on-brand);
+  background: var(--brand-gradient);
+  padding: 3px 10px;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+.module-panel-title {
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 18px;
+  flex: 1;
+}
+
+.module-panel-count {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.module-panel-description {
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0 0 20px 0;
+}
+
+.module-panel-actions {
+  margin-top: 4px;
+}
+
+.module-group .admin-table {
+  border-top: 1px solid var(--border-color);
+}
+
+.module-group-add {
+  margin: 12px 0 16px;
+}
+
+@media (max-width: 900px) {
+  .content-manager-layout {
+    flex-direction: column;
+  }
+
+  .content-manager-sidebar {
+    width: 100%;
+    max-height: 240px;
+  }
+}
+
+/* Sous-groupe par chapitre (Théories, Exercices) à l'intérieur d'un module */
+.chapitre-subgroup {
+  border-top: 1px solid var(--border-color);
+}
+
+.chapitre-subgroup-header {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 18px;
+  background: var(--bg-card);
+}
+
+.chapitre-subgroup-order {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--brand-start);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  flex-shrink: 0;
+}
+
+.chapitre-subgroup-title {
+  color: var(--text-primary);
+  font-weight: 500;
+  font-size: 14px;
+}
+
+.chapitre-subgroup-add {
+  margin: 10px 18px 16px;
 }
 
 .form-check input[type="checkbox"] {

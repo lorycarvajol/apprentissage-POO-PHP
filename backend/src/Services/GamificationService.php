@@ -130,16 +130,38 @@ class GamificationService
                 return ((int) $stmt->fetchColumn()) >= ($conditionValue['count'] ?? 1);
 
             case 'complete_all_modules':
-                $totalChapitres = (int) $pdo->query("SELECT COUNT(*) FROM chapitres")->fetchColumn();
+                // module_ids (optionnel) restreint le décompte à un sous-ensemble de modules
+                // (ex. "Expert POO" ne doit compter que les modules POO, pas le tronc commun
+                // procédural qui les précède). Sans module_ids, compte tous les modules.
+                $moduleIds = $conditionValue['module_ids'] ?? null;
+
+                if ($moduleIds) {
+                    $placeholders = implode(',', array_fill(0, count($moduleIds), '?'));
+                    $stmt = $pdo->prepare("SELECT COUNT(*) FROM chapitres WHERE module_id IN ($placeholders)");
+                    $stmt->execute($moduleIds);
+                } else {
+                    $stmt = $pdo->query("SELECT COUNT(*) FROM chapitres");
+                }
+                $totalChapitres = (int) $stmt->fetchColumn();
 
                 if ($totalChapitres === 0) {
                     return false;
                 }
 
-                $stmt = $pdo->prepare(
-                    "SELECT COUNT(*) FROM progression WHERE user_id = :user_id AND completed_at IS NOT NULL"
-                );
-                $stmt->execute(['user_id' => $userId]);
+                if ($moduleIds) {
+                    $placeholders = implode(',', array_fill(0, count($moduleIds), '?'));
+                    $stmt = $pdo->prepare(
+                        "SELECT COUNT(*) FROM progression p
+                        INNER JOIN chapitres c ON c.id = p.chapitre_id
+                        WHERE p.user_id = ? AND p.completed_at IS NOT NULL AND c.module_id IN ($placeholders)"
+                    );
+                    $stmt->execute([$userId, ...$moduleIds]);
+                } else {
+                    $stmt = $pdo->prepare(
+                        "SELECT COUNT(*) FROM progression WHERE user_id = :user_id AND completed_at IS NOT NULL"
+                    );
+                    $stmt->execute(['user_id' => $userId]);
+                }
                 return ((int) $stmt->fetchColumn()) >= $totalChapitres;
 
             case 'points_total':

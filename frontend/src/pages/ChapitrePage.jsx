@@ -9,6 +9,7 @@ import '../styles/Content.css';
 const ChapitrePage = () => {
   const { id } = useParams();
   const [chapitre, setChapitre] = useState(null);
+  const [module, setModule] = useState(null);
   const [theories, setTheories] = useState([]);
   const [exercices, setExercices] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -41,6 +42,7 @@ const ChapitrePage = () => {
 
       if (response.success) {
         setChapitre(response.chapitre);
+        setModule(response.module || null);
         setTheories(response.theories || []);
         setExercices(response.exercices || []);
       }
@@ -106,7 +108,9 @@ const ChapitrePage = () => {
             <div className="breadcrumb">
               <Link to="/modules">Modules</Link>
               <span>›</span>
-              <Link to={`/modules/${chapitre.module_id}`}>Module {chapitre.module_id}</Link>
+              <Link to={`/modules/${chapitre.module_id}`}>
+                {module ? `Module ${module.order_index}` : 'Module'}
+              </Link>
               <span>›</span>
               <span>{chapitre.title}</span>
             </div>

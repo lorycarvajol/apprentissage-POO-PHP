@@ -10,6 +10,21 @@
 :root {
   color-scheme: light;
 
+  /* Réserve toujours la place de la scrollbar verticale, même quand la page
+     est assez courte pour ne pas en avoir besoin. Sans ça, naviguer entre
+     des pages de hauteurs très différentes (ex: onglets admin, dont le
+     contenu va d'une simple carte à une longue liste imbriquée) fait
+     apparaître/disparaître la scrollbar, ce qui décale horizontalement tout
+     le contenu (donc aussi la barre d'onglets) de sa largeur (~15-17px) à
+     chaque changement.
+     `scrollbar-gutter` n'a d'effet que si `overflow` n'est pas `visible`
+     (la valeur par défaut sur <html>) : sans le `overflow-y: auto` ci-
+     dessous, la déclaration ci-dessus est silencieusement ignorée par le
+     navigateur — comportement de scroll inchangé, seul l'espace de la
+     gutter devient réservé en permanence. */
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+
   /* Marque : bleu technique (diagramme de classes / éditeur de code) */
   --brand-start: #2e7daf;
   --brand-end: #1e5f8a;

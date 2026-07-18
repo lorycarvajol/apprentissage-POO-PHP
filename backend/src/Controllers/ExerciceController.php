@@ -15,6 +15,173 @@ use PDO;
 class ExerciceController
 {
     /**
+     * GET /api/exercices
+     * Récupérer tous les exercices (admin uniquement en pratique : inclut
+     * solution_code, jamais exposé aux endpoints publics de contenu).
+     */
+    public static function index(): void
+    {
+        try {
+            $exercices = Exercice::findAll();
+
+            $exercicesArray = array_map(fn($exercice) => $exercice->toArray(true), $exercices);
+
+            Response::success(['exercices' => $exercicesArray], 200);
+        } catch (\Exception $e) {
+            Response::error('Erreur lors de la récupération des exercices', 500);
+        }
+    }
+
+    /**
+     * GET /api/exercices/{id}
+     * Récupérer un exercice par son ID (admin uniquement en pratique, voir index()).
+     */
+    public static function show(int $id): void
+    {
+        try {
+            $exercice = Exercice::findById($id);
+
+            if (!$exercice) {
+                Response::error('Exercice non trouvé', 404);
+                return;
+            }
+
+            Response::success(['exercice' => $exercice->toArray(true)], 200);
+        } catch (\Exception $e) {
+            Response::error('Erreur lors de la récupération de l\'exercice', 500);
+        }
+    }
+
+    /**
+     * POST /api/exercices
+     * Créer un nouvel exercice (admin only)
+     */
+    public static function store(): void
+    {
+        try {
+            $data = json_decode(file_get_contents('php://input'), true);
+
+            if (!$data || empty($data['title']) || !isset($data['chapitre_id']) ||
+                empty($data['description']) || !isset($data['order_index'])) {
+                Response::error('Titre, chapitre_id, description et ordre requis', 400);
+                return;
+            }
+
+            $exercice = new Exercice();
+            $exercice->setChapitreId((int) $data['chapitre_id'])
+                     ->setTitle($data['title'])
+                     ->setDescription($data['description'])
+                     ->setInstructions($data['instructions'] ?? null)
+                     ->setStarterCode($data['starter_code'] ?? null)
+                     ->setSolutionCode($data['solution_code'] ?? null)
+                     ->setDifficulty($data['difficulty'] ?? 'medium')
+                     ->setPoints((int) ($data['points'] ?? 10))
+                     ->setOrderIndex((int) $data['order_index']);
+
+            if ($exercice->create()) {
+                Response::success([
+                    'message' => 'Exercice créé avec succès',
+                    'exercice' => $exercice->toArray(true)
+                ], 201);
+            } else {
+                Response::error('Erreur lors de la création de l\'exercice', 500);
+            }
+        } catch (\InvalidArgumentException $e) {
+            Response::error($e->getMessage(), 400);
+        } catch (\Exception $e) {
+            Response::error('Erreur lors de la création de l\'exercice', 500);
+        }
+    }
+
+    /**
+     * PUT /api/exercices/{id}
+     * Mettre à jour un exercice (admin only)
+     */
+    public static function update(int $id): void
+    {
+        try {
+            $exercice = Exercice::findById($id);
+
+            if (!$exercice) {
+                Response::error('Exercice non trouvé', 404);
+                return;
+            }
+
+            $data = json_decode(file_get_contents('php://input'), true);
+
+            if (!$data) {
+                Response::error('Données invalides', 400);
+                return;
+            }
+
+            if (isset($data['chapitre_id'])) {
+                $exercice->setChapitreId((int) $data['chapitre_id']);
+            }
+            if (isset($data['title'])) {
+                $exercice->setTitle($data['title']);
+            }
+            if (isset($data['description'])) {
+                $exercice->setDescription($data['description']);
+            }
+            if (isset($data['instructions'])) {
+                $exercice->setInstructions($data['instructions']);
+            }
+            if (isset($data['starter_code'])) {
+                $exercice->setStarterCode($data['starter_code']);
+            }
+            if (isset($data['solution_code'])) {
+                $exercice->setSolutionCode($data['solution_code']);
+            }
+            if (isset($data['difficulty'])) {
+                $exercice->setDifficulty($data['difficulty']);
+            }
+            if (isset($data['points'])) {
+                $exercice->setPoints((int) $data['points']);
+            }
+            if (isset($data['order_index'])) {
+                $exercice->setOrderIndex((int) $data['order_index']);
+            }
+
+            if ($exercice->update()) {
+                Response::success([
+                    'message' => 'Exercice mis à jour avec succès',
+                    'exercice' => $exercice->toArray(true)
+                ], 200);
+            } else {
+                Response::error('Erreur lors de la mise à jour de l\'exercice', 500);
+            }
+        } catch (\InvalidArgumentException $e) {
+            Response::error($e->getMessage(), 400);
+        } catch (\Exception $e) {
+            Response::error('Erreur lors de la mise à jour de l\'exercice', 500);
+        }
+    }
+
+    /**
+     * DELETE /api/exercices/{id}
+     * Supprimer un exercice (admin only)
+     */
+    public static function destroy(int $id): void
+    {
+        try {
+            $exercice = Exercice::findById($id);
+
+            if (!$exercice) {
+                Response::error('Exercice non trouvé', 404);
+                return;
+            }
+
+            if ($exercice->delete()) {
+                Response::success(['message' => 'Exercice supprimé avec succès'], 200);
+            } else {
+                Response::error('Erreur lors de la suppression de l\'exercice', 500);
+            }
+        } catch (\Exception $e) {
+            Response::error('Erreur lors de la suppression de l\'exercice', 500);
+        }
+    }
+
+    /**
      * Normaliser une sortie avant comparaison : tous les espaces/tabulations/
      * retours à la ligne sont supprimés (pas seulement réduits), insensible
      * à la casse. Le but est de ne pénaliser que les vraies différences de

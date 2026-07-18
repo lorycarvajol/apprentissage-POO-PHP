@@ -1,19 +1,25 @@
-import { useState, useEffect } from 'react';
-import { getChapitres, getExercices } from '../../services/contentService';
+import { useState, useEffect, useMemo } from 'react';
+import { getModules, getChapitres, getExercices } from '../../services/contentService';
 import { createExercice, updateExercice, deleteExercice } from '../../services/adminService';
 
 const ExerciceManager = () => {
   const [exercices, setExercices] = useState([]);
   const [chapitres, setChapitres] = useState([]);
+  const [modules, setModules] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editingExercice, setEditingExercice] = useState(null);
+  // Aucun module sélectionné par défaut : la sidebar reste compacte et
+  // affiche tout le parcours d'un coup d'œil, sans qu'aucune liste ne
+  // s'ouvre tant que l'admin n'a pas cliqué dessus.
+  const [selectedModuleId, setSelectedModuleId] = useState(null);
   const [formData, setFormData] = useState({
     chapitre_id: '',
     title: '',
     description: '',
     instructions: '',
     starter_code: '',
+    solution_code: '',
     difficulty: 'easy',
     points: '',
     order_index: ''
@@ -27,12 +33,14 @@ const ExerciceManager = () => {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [exercicesResponse, chapitresResponse] = await Promise.all([
+      const [exercicesResponse, chapitresResponse, modulesResponse] = await Promise.all([
         getExercices(),
-        getChapitres(false) // Inclure non publiés
+        getChapitres(false), // Inclure non publiés
+        getModules(false)
       ]);
       setExercices(exercicesResponse.exercices || []);
       setChapitres(chapitresResponse.chapitres || []);
+      setModules(modulesResponse.modules || []);
     } catch (error) {
       console.error('Erreur:', error);
       setMessage({ type: 'error', text: 'Erreur lors du chargement des données' });
@@ -41,7 +49,63 @@ const ExerciceManager = () => {
     }
   };
 
-  const handleOpenModal = (exercice = null) => {
+  // Modules triés par ordre d'affichage réel (order_index), et non par id
+  // technique : depuis l'ajout du tronc commun procédural avant les modules
+  // POO, les deux ne coïncident plus.
+  const sortedModules = useMemo(
+    () => [...modules].sort((a, b) => a.order_index - b.order_index),
+    [modules]
+  );
+
+  // Chapitres groupés par module, triés par leur propre order_index.
+  const chapitresByModule = useMemo(() => {
+    const map = new Map();
+    for (const chapitre of chapitres) {
+      if (!map.has(chapitre.module_id)) {
+        map.set(chapitre.module_id, []);
+      }
+      map.get(chapitre.module_id).push(chapitre);
+    }
+    for (const list of map.values()) {
+      list.sort((a, b) => a.order_index - b.order_index);
+    }
+    return map;
+  }, [chapitres]);
+
+  // Exercices groupés par chapitre, triés par leur propre order_index.
+  const exercicesByChapitre = useMemo(() => {
+    const map = new Map();
+    for (const exercice of exercices) {
+      if (!map.has(exercice.chapitre_id)) {
+        map.set(exercice.chapitre_id, []);
+      }
+      map.get(exercice.chapitre_id).push(exercice);
+    }
+    for (const list of map.values()) {
+      list.sort((a, b) => a.order_index - b.order_index);
+    }
+    return map;
+  }, [exercices]);
+
+  // Un libellé "Module N › Chapitre M : Titre" pour lever toute ambiguïté
+  // dans le select (deux chapitres de modules différents peuvent avoir des
+  // titres proches, et l'ordre affiché seul ne suffit pas à les distinguer).
+  const chapitreLabel = (chapitre) => {
+    const module = modules.find((m) => m.id === chapitre.module_id);
+    const modulePrefix = module ? `Module ${module.order_index} › ` : '';
+    return `${modulePrefix}Chapitre ${chapitre.order_index} : ${chapitre.title}`;
+  };
+
+  // Prochain ordre d'affichage suggéré pour un nouvel exercice : le suivant
+  // du dernier exercice existant du chapitre choisi (et non la longueur
+  // totale de tous les exercices, sans rapport avec ce chapitre précis).
+  const suggestNextOrderIndex = (chapitreId) => {
+    const existing = exercicesByChapitre.get(chapitreId) || [];
+    if (existing.length === 0) return 1;
+    return Math.max(...existing.map((ex) => ex.order_index)) + 1;
+  };
+
+  const handleOpenModal = (exercice = null, presetChapitreId = null) => {
     if (exercice) {
       setEditingExercice(exercice);
       setFormData({
@@ -50,25 +114,44 @@ const ExerciceManager = () => {
         description: exercice.description || '',
         instructions: exercice.instructions || '',
         starter_code: exercice.starter_code || '',
+        solution_code: exercice.solution_code || '',
         difficulty: exercice.difficulty || 'easy',
         points: exercice.points || '',
         order_index: exercice.order_index
       });
     } else {
+      const selectedModuleChapitres = selectedModuleId
+        ? chapitres.filter((c) => c.module_id === selectedModuleId)
+        : [];
+      const chapitreId = presetChapitreId
+        ?? (selectedModuleChapitres.length > 0 ? selectedModuleChapitres[0].id : null)
+        ?? (chapitres.length > 0 ? chapitres[0].id : '');
       setEditingExercice(null);
       setFormData({
-        chapitre_id: chapitres.length > 0 ? chapitres[0].id : '',
+        chapitre_id: chapitreId,
         title: '',
         description: '',
         instructions: '',
         starter_code: '',
+        solution_code: '',
         difficulty: 'easy',
         points: '',
-        order_index: exercices.length + 1
+        order_index: chapitreId ? suggestNextOrderIndex(chapitreId) : ''
       });
     }
     setShowModal(true);
     setMessage({ type: '', text: '' });
+  };
+
+  // Quand on change de chapitre dans le formulaire (création uniquement), on
+  // recalcule l'ordre suggéré pour ce chapitre précis plutôt que de laisser
+  // un chiffre qui ne correspond à rien pour le nouveau chapitre choisi.
+  const handleChapitreChange = (newChapitreId) => {
+    setFormData((prev) => ({
+      ...prev,
+      chapitre_id: newChapitreId,
+      order_index: editingExercice ? prev.order_index : suggestNextOrderIndex(newChapitreId)
+    }));
   };
 
   const handleCloseModal = () => {
@@ -80,6 +163,7 @@ const ExerciceManager = () => {
       description: '',
       instructions: '',
       starter_code: '',
+      solution_code: '',
       difficulty: 'easy',
       points: '',
       order_index: ''
@@ -126,10 +210,8 @@ const ExerciceManager = () => {
     }
   };
 
-  const getChapitreName = (chapitreId) => {
-    const chapitre = chapitres.find(c => c.id === chapitreId);
-    return chapitre ? chapitre.title : 'Chapitre inconnu';
-  };
+  const selectedModule = sortedModules.find((m) => m.id === selectedModuleId) || null;
+  const selectedModuleChapitres = selectedModuleId ? (chapitresByModule.get(selectedModuleId) || []) : [];
 
   const getDifficultyLabel = (difficulty) => {
     const labels = {
@@ -174,49 +256,109 @@ const ExerciceManager = () => {
           <p>Commencez par créer votre premier exercice</p>
         </div>
       ) : (
-        <table className="admin-table">
-          <thead>
-            <tr>
-              <th>Ordre</th>
-              <th>Chapitre</th>
-              <th>Titre</th>
-              <th>Difficulté</th>
-              <th>Points</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {exercices.map((exercice) => (
-              <tr key={exercice.id}>
-                <td>{exercice.order_index}</td>
-                <td><strong>{getChapitreName(exercice.chapitre_id)}</strong></td>
-                <td><strong>{exercice.title}</strong></td>
-                <td>
-                  <span className={`badge ${getDifficultyBadgeClass(exercice.difficulty)}`}>
-                    {getDifficultyLabel(exercice.difficulty)}
-                  </span>
-                </td>
-                <td>{exercice.points || '-'}</td>
-                <td>
-                  <div className="admin-table-actions">
-                    <button
-                      className="btn btn-sm btn-secondary"
-                      onClick={() => handleOpenModal(exercice)}
-                    >
-                      Modifier
-                    </button>
-                    <button
-                      className="btn btn-sm btn-danger"
-                      onClick={() => handleDelete(exercice.id)}
-                    >
-                      Supprimer
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="content-manager-layout">
+          <div className="content-manager-sidebar">
+            {sortedModules.map((module) => {
+              const moduleChapitres = chapitresByModule.get(module.id) || [];
+              const moduleExerciceCount = moduleChapitres.reduce(
+                (sum, chapitre) => sum + (exercicesByChapitre.get(chapitre.id) || []).length,
+                0
+              );
+              if (moduleExerciceCount === 0) return null;
+
+              return (
+                <button
+                  type="button"
+                  key={module.id}
+                  className={`content-manager-sidebar-item${module.id === selectedModuleId ? ' active' : ''}`}
+                  onClick={() => setSelectedModuleId(module.id)}
+                >
+                  <span className="content-manager-sidebar-order">Module {module.order_index}</span>
+                  <span className="content-manager-sidebar-title">{module.title}</span>
+                  <span className="content-manager-sidebar-count">{moduleExerciceCount}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="content-manager-main">
+            {!selectedModule ? (
+              <div className="content-manager-empty">
+                <p>Sélectionnez un module dans la liste pour voir et gérer ses exercices.</p>
+              </div>
+            ) : (
+              <div className="module-group">
+                <div className="module-panel-header">
+                  <span className="module-panel-order">Module {selectedModule.order_index}</span>
+                  <span className="module-panel-title">{selectedModule.title}</span>
+                </div>
+
+                {selectedModuleChapitres.map((chapitre) => {
+                  const chapitreExercices = exercicesByChapitre.get(chapitre.id) || [];
+                  if (chapitreExercices.length === 0) return null;
+
+                  return (
+                    <div className="chapitre-subgroup" key={chapitre.id}>
+                      <div className="chapitre-subgroup-header">
+                        <span className="chapitre-subgroup-order">Chapitre {chapitre.order_index}</span>
+                        <span className="chapitre-subgroup-title">{chapitre.title}</span>
+                      </div>
+
+                      <table className="admin-table">
+                        <thead>
+                          <tr>
+                            <th>Ordre</th>
+                            <th>Titre</th>
+                            <th>Difficulté</th>
+                            <th>Points</th>
+                            <th>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {chapitreExercices.map((exercice) => (
+                            <tr key={exercice.id}>
+                              <td>{exercice.order_index}</td>
+                              <td><strong>{exercice.title}</strong></td>
+                              <td>
+                                <span className={`badge ${getDifficultyBadgeClass(exercice.difficulty)}`}>
+                                  {getDifficultyLabel(exercice.difficulty)}
+                                </span>
+                              </td>
+                              <td>{exercice.points || '-'}</td>
+                              <td>
+                                <div className="admin-table-actions">
+                                  <button
+                                    className="btn btn-sm btn-secondary"
+                                    onClick={() => handleOpenModal(exercice)}
+                                  >
+                                    Modifier
+                                  </button>
+                                  <button
+                                    className="btn btn-sm btn-danger"
+                                    onClick={() => handleDelete(exercice.id)}
+                                  >
+                                    Supprimer
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-secondary chapitre-subgroup-add"
+                        onClick={() => handleOpenModal(null, chapitre.id)}
+                      >
+                        + Ajouter un exercice à ce chapitre
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
       )}
 
       {showModal && (
@@ -233,13 +375,13 @@ const ExerciceManager = () => {
                   <select
                     className="form-control"
                     value={formData.chapitre_id}
-                    onChange={(e) => setFormData({ ...formData, chapitre_id: parseInt(e.target.value) })}
+                    onChange={(e) => handleChapitreChange(parseInt(e.target.value))}
                     required
                   >
                     <option value="">Sélectionnez un chapitre</option>
                     {chapitres.map((chapitre) => (
                       <option key={chapitre.id} value={chapitre.id}>
-                        {chapitre.title}
+                        {chapitreLabel(chapitre)}
                       </option>
                     ))}
                   </select>
@@ -286,6 +428,21 @@ const ExerciceManager = () => {
                     onChange={(e) => setFormData({ ...formData, starter_code: e.target.value })}
                     placeholder="<?php&#10;&#10;// Code de départ pour l'exercice&#10;&#10;?>"
                   />
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Code de la solution *</label>
+                  <textarea
+                    className="form-control"
+                    style={{ minHeight: '200px', fontFamily: 'monospace', fontSize: '13px' }}
+                    value={formData.solution_code}
+                    onChange={(e) => setFormData({ ...formData, solution_code: e.target.value })}
+                    placeholder="<?php&#10;&#10;// Solution de référence : sa sortie est comparée à celle soumise par l'apprenant&#10;&#10;?>"
+                    required
+                  />
+                  <p className="form-hint">
+                    Exécutée par CodeExecutionService à chaque soumission ; sa sortie (stdout) est comparée à celle du code de l'apprenant pour déterminer si l'exercice est réussi.
+                  </p>
                 </div>
 
                 <div className="form-group">

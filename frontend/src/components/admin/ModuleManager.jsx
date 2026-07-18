@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { getModules } from '../../services/contentService';
 import { createModule, updateModule, deleteModule } from '../../services/adminService';
 
@@ -7,6 +7,11 @@ const ModuleManager = () => {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editingModule, setEditingModule] = useState(null);
+  // Aucun module sélectionné par défaut : la sidebar reste compacte et
+  // affiche tout le parcours d'un coup d'œil, sans qu'aucune liste ne
+  // s'ouvre tant que l'admin n'a pas cliqué dessus (même logique que les
+  // managers Chapitres/Théories/Exercices).
+  const [selectedModuleId, setSelectedModuleId] = useState(null);
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -31,6 +36,16 @@ const ModuleManager = () => {
       setLoading(false);
     }
   };
+
+  // Triés par ordre d'affichage réel (order_index) : déjà l'ordre renvoyé
+  // par l'API, mais on le garantit ici pour rester cohérent avec les autres
+  // managers (Chapitres/Théories/Exercices) qui en dépendent explicitement.
+  const sortedModules = useMemo(
+    () => [...modules].sort((a, b) => a.order_index - b.order_index),
+    [modules]
+  );
+
+  const selectedModule = sortedModules.find((m) => m.id === selectedModuleId) || null;
 
   const handleOpenModal = (module = null) => {
     if (module) {
@@ -88,6 +103,9 @@ const ModuleManager = () => {
     try {
       await deleteModule(id);
       setMessage({ type: 'success', text: 'Module supprimé avec succès' });
+      if (selectedModuleId === id) {
+        setSelectedModuleId(null);
+      }
       fetchModules();
     } catch (error) {
       console.error('Erreur:', error);
@@ -120,47 +138,59 @@ const ModuleManager = () => {
           <p>Commencez par créer votre premier module</p>
         </div>
       ) : (
-        <table className="admin-table">
-          <thead>
-            <tr>
-              <th>Ordre</th>
-              <th>Titre</th>
-              <th>Description</th>
-              <th>Statut</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {modules.map((module) => (
-              <tr key={module.id}>
-                <td>{module.order_index}</td>
-                <td><strong>{module.title}</strong></td>
-                <td>{module.description}</td>
-                <td>
-                  <span className={`badge ${module.is_published ? 'badge-success' : 'badge-warning'}`}>
-                    {module.is_published ? 'Publié' : 'Brouillon'}
-                  </span>
-                </td>
-                <td>
-                  <div className="admin-table-actions">
-                    <button
-                      className="btn btn-sm btn-secondary"
-                      onClick={() => handleOpenModal(module)}
-                    >
-                      ✏️ Modifier
-                    </button>
-                    <button
-                      className="btn btn-sm btn-danger"
-                      onClick={() => handleDelete(module.id)}
-                    >
-                      🗑️ Supprimer
-                    </button>
-                  </div>
-                </td>
-              </tr>
+        <div className="content-manager-layout">
+          <div className="content-manager-sidebar">
+            {sortedModules.map((module) => (
+              <button
+                type="button"
+                key={module.id}
+                className={`content-manager-sidebar-item${module.id === selectedModuleId ? ' active' : ''}`}
+                onClick={() => setSelectedModuleId(module.id)}
+              >
+                <span className="content-manager-sidebar-order">Module {module.order_index}</span>
+                <span className="content-manager-sidebar-title">{module.title}</span>
+                {!module.is_published && <span className="badge badge-warning">Brouillon</span>}
+              </button>
             ))}
-          </tbody>
-        </table>
+          </div>
+
+          <div className="content-manager-main">
+            {!selectedModule ? (
+              <div className="content-manager-empty">
+                <p>Sélectionnez un module dans la liste pour voir son détail.</p>
+              </div>
+            ) : (
+              <div className="module-group">
+                <div className="module-panel-header">
+                  <span className="module-panel-order">Module {selectedModule.order_index}</span>
+                  <span className="module-panel-title">{selectedModule.title}</span>
+                  <span className={`badge ${selectedModule.is_published ? 'badge-success' : 'badge-warning'}`}>
+                    {selectedModule.is_published ? 'Publié' : 'Brouillon'}
+                  </span>
+                </div>
+
+                <p className="module-panel-description">
+                  {selectedModule.description || <em>Aucune description.</em>}
+                </p>
+
+                <div className="admin-table-actions module-panel-actions">
+                  <button
+                    className="btn btn-sm btn-secondary"
+                    onClick={() => handleOpenModal(selectedModule)}
+                  >
+                    ✏️ Modifier
+                  </button>
+                  <button
+                    className="btn btn-sm btn-danger"
+                    onClick={() => handleDelete(selectedModule.id)}
+                  >
+                    🗑️ Supprimer
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
       )}
 
       {showModal && (

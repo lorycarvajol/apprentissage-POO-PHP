@@ -199,15 +199,20 @@ class Exercice
     }
 
     /**
-     * Récupérer tous les exercices
+     * Récupérer tous les exercices, triés selon l'ordre d'affichage réel
+     * (modules.order_index puis chapitres.order_index) plutôt que par les id
+     * techniques : les deux ne coïncident plus depuis l'ajout du tronc
+     * commun procédural avant les modules POO existants (voir Chapitre::findAll).
      */
     public static function findAll(): array
     {
         $db = Database::getConnection();
 
         $stmt = $db->prepare("
-            SELECT * FROM exercices
-            ORDER BY chapitre_id ASC, order_index ASC
+            SELECT exercices.* FROM exercices
+            INNER JOIN chapitres ON chapitres.id = exercices.chapitre_id
+            INNER JOIN modules ON modules.id = chapitres.module_id
+            ORDER BY modules.order_index ASC, chapitres.order_index ASC, exercices.order_index ASC
         ");
         $stmt->execute();
 

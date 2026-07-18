@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { getChapitres, getTheories } from '../../services/contentService';
+import { useState, useEffect, useMemo } from 'react';
+import { getModules, getChapitres, getTheories } from '../../services/contentService';
 import { createTheorie, updateTheorie, deleteTheorie } from '../../services/adminService';
 import Editor from '@monaco-editor/react';
 import '../../styles/Editor.css';
@@ -7,9 +7,14 @@ import '../../styles/Editor.css';
 const TheorieManager = () => {
   const [theories, setTheories] = useState([]);
   const [chapitres, setChapitres] = useState([]);
+  const [modules, setModules] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showEditor, setShowEditor] = useState(false);
   const [editingTheorie, setEditingTheorie] = useState(null);
+  // Aucun module sélectionné par défaut : la sidebar reste compacte et
+  // affiche tout le parcours d'un coup d'œil, sans qu'aucune liste ne
+  // s'ouvre tant que l'admin n'a pas cliqué dessus.
+  const [selectedModuleId, setSelectedModuleId] = useState(null);
   const [formData, setFormData] = useState({
     chapitre_id: '',
     title: '',
@@ -66,12 +71,14 @@ const TheorieManager = () => {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [theoriesResponse, chapitresResponse] = await Promise.all([
+      const [theoriesResponse, chapitresResponse, modulesResponse] = await Promise.all([
         getTheories(),
-        getChapitres(false)
+        getChapitres(false),
+        getModules(false)
       ]);
       setTheories(theoriesResponse.theories || []);
       setChapitres(chapitresResponse.chapitres || []);
+      setModules(modulesResponse.modules || []);
     } catch (error) {
       console.error('Erreur:', error);
       setMessage({ type: 'error', text: 'Erreur lors du chargement des données' });
@@ -80,7 +87,63 @@ const TheorieManager = () => {
     }
   };
 
-  const handleOpenEditor = (theorie = null) => {
+  // Modules triés par ordre d'affichage réel (order_index), et non par id
+  // technique : depuis l'ajout du tronc commun procédural avant les modules
+  // POO, les deux ne coïncident plus.
+  const sortedModules = useMemo(
+    () => [...modules].sort((a, b) => a.order_index - b.order_index),
+    [modules]
+  );
+
+  // Chapitres groupés par module, triés par leur propre order_index.
+  const chapitresByModule = useMemo(() => {
+    const map = new Map();
+    for (const chapitre of chapitres) {
+      if (!map.has(chapitre.module_id)) {
+        map.set(chapitre.module_id, []);
+      }
+      map.get(chapitre.module_id).push(chapitre);
+    }
+    for (const list of map.values()) {
+      list.sort((a, b) => a.order_index - b.order_index);
+    }
+    return map;
+  }, [chapitres]);
+
+  // Théories groupées par chapitre, triées par leur propre order_index.
+  const theoriesByChapitre = useMemo(() => {
+    const map = new Map();
+    for (const theorie of theories) {
+      if (!map.has(theorie.chapitre_id)) {
+        map.set(theorie.chapitre_id, []);
+      }
+      map.get(theorie.chapitre_id).push(theorie);
+    }
+    for (const list of map.values()) {
+      list.sort((a, b) => a.order_index - b.order_index);
+    }
+    return map;
+  }, [theories]);
+
+  // Un libellé "Module N › Chapitre M : Titre" pour lever toute ambiguïté
+  // dans le select (deux chapitres de modules différents peuvent avoir des
+  // titres proches, et l'ordre affiché seul ne suffit pas à les distinguer).
+  const chapitreLabel = (chapitre) => {
+    const module = modules.find((m) => m.id === chapitre.module_id);
+    const modulePrefix = module ? `Module ${module.order_index} › ` : '';
+    return `${modulePrefix}Chapitre ${chapitre.order_index} : ${chapitre.title}`;
+  };
+
+  // Prochain ordre d'affichage suggéré pour une nouvelle théorie : le suivant
+  // de la dernière théorie existante du chapitre choisi (et non la longueur
+  // totale de toutes les théories, sans rapport avec ce chapitre précis).
+  const suggestNextOrderIndex = (chapitreId) => {
+    const existing = theoriesByChapitre.get(chapitreId) || [];
+    if (existing.length === 0) return 1;
+    return Math.max(...existing.map((t) => t.order_index)) + 1;
+  };
+
+  const handleOpenEditor = (theorie = null, presetChapitreId = null) => {
     if (theorie) {
       setEditingTheorie(theorie);
       setFormData({
@@ -91,17 +154,34 @@ const TheorieManager = () => {
         estimated_time: theorie.estimated_time || ''
       });
     } else {
+      const selectedModuleChapitres = selectedModuleId
+        ? chapitres.filter((c) => c.module_id === selectedModuleId)
+        : [];
+      const chapitreId = presetChapitreId
+        ?? (selectedModuleChapitres.length > 0 ? selectedModuleChapitres[0].id : null)
+        ?? (chapitres.length > 0 ? chapitres[0].id : '');
       setEditingTheorie(null);
       setFormData({
-        chapitre_id: chapitres.length > 0 ? chapitres[0].id : '',
+        chapitre_id: chapitreId,
         title: '',
         content: '',
-        order_index: theories.length + 1,
+        order_index: chapitreId ? suggestNextOrderIndex(chapitreId) : '',
         estimated_time: ''
       });
     }
     setShowEditor(true);
     setMessage({ type: '', text: '' });
+  };
+
+  // Quand on change de chapitre dans le formulaire (création uniquement), on
+  // recalcule l'ordre suggéré pour ce chapitre précis plutôt que de laisser
+  // un chiffre qui ne correspond à rien pour le nouveau chapitre choisi.
+  const handleChapitreChange = (newChapitreId) => {
+    setFormData((prev) => ({
+      ...prev,
+      chapitre_id: newChapitreId,
+      order_index: editingTheorie ? prev.order_index : suggestNextOrderIndex(newChapitreId)
+    }));
   };
 
   const handleCloseEditor = () => {
@@ -257,10 +337,8 @@ const TheorieManager = () => {
     }
   };
 
-  const getChapitreName = (chapitreId) => {
-    const chapitre = chapitres.find(c => c.id === chapitreId);
-    return chapitre ? chapitre.title : 'Chapitre inconnu';
-  };
+  const selectedModule = sortedModules.find((m) => m.id === selectedModuleId) || null;
+  const selectedModuleChapitres = selectedModuleId ? (chapitresByModule.get(selectedModuleId) || []) : [];
 
   if (loading) {
     return <div style={{ textAlign: 'center', padding: '40px' }}><div className="spinner"></div></div>;
@@ -316,13 +394,13 @@ const TheorieManager = () => {
                 <select
                   className="form-control"
                   value={formData.chapitre_id}
-                  onChange={(e) => setFormData({ ...formData, chapitre_id: parseInt(e.target.value) })}
+                  onChange={(e) => handleChapitreChange(parseInt(e.target.value))}
                   required
                 >
                   <option value="">Sélectionnez un chapitre</option>
                   {chapitres.map((chapitre) => (
                     <option key={chapitre.id} value={chapitre.id}>
-                      {chapitre.title}
+                      {chapitreLabel(chapitre)}
                     </option>
                   ))}
                 </select>
@@ -473,43 +551,103 @@ const TheorieManager = () => {
           <p>Commencez par créer votre première théorie</p>
         </div>
       ) : (
-        <table className="admin-table">
-          <thead>
-            <tr>
-              <th>Ordre</th>
-              <th>Chapitre</th>
-              <th>Titre</th>
-              <th>Temps estimé</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {theories.map((theorie) => (
-              <tr key={theorie.id}>
-                <td>{theorie.order_index}</td>
-                <td><strong>{getChapitreName(theorie.chapitre_id)}</strong></td>
-                <td><strong>{theorie.title}</strong></td>
-                <td>{theorie.estimated_time ? `${theorie.estimated_time} min` : '-'}</td>
-                <td>
-                  <div className="admin-table-actions">
-                    <button
-                      className="btn btn-sm btn-secondary"
-                      onClick={() => handleOpenEditor(theorie)}
-                    >
-                      Modifier
-                    </button>
-                    <button
-                      className="btn btn-sm btn-danger"
-                      onClick={() => handleDelete(theorie.id)}
-                    >
-                      Supprimer
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="content-manager-layout">
+          <div className="content-manager-sidebar">
+            {sortedModules.map((module) => {
+              const moduleChapitres = chapitresByModule.get(module.id) || [];
+              const moduleTheorieCount = moduleChapitres.reduce(
+                (sum, chapitre) => sum + (theoriesByChapitre.get(chapitre.id) || []).length,
+                0
+              );
+              if (moduleTheorieCount === 0) return null;
+
+              return (
+                <button
+                  type="button"
+                  key={module.id}
+                  className={`content-manager-sidebar-item${module.id === selectedModuleId ? ' active' : ''}`}
+                  onClick={() => setSelectedModuleId(module.id)}
+                >
+                  <span className="content-manager-sidebar-order">Module {module.order_index}</span>
+                  <span className="content-manager-sidebar-title">{module.title}</span>
+                  <span className="content-manager-sidebar-count">{moduleTheorieCount}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="content-manager-main">
+            {!selectedModule ? (
+              <div className="content-manager-empty">
+                <p>Sélectionnez un module dans la liste pour voir et gérer ses théories.</p>
+              </div>
+            ) : (
+              <div className="module-group">
+                <div className="module-panel-header">
+                  <span className="module-panel-order">Module {selectedModule.order_index}</span>
+                  <span className="module-panel-title">{selectedModule.title}</span>
+                </div>
+
+                {selectedModuleChapitres.map((chapitre) => {
+                  const chapitreTheories = theoriesByChapitre.get(chapitre.id) || [];
+                  if (chapitreTheories.length === 0) return null;
+
+                  return (
+                    <div className="chapitre-subgroup" key={chapitre.id}>
+                      <div className="chapitre-subgroup-header">
+                        <span className="chapitre-subgroup-order">Chapitre {chapitre.order_index}</span>
+                        <span className="chapitre-subgroup-title">{chapitre.title}</span>
+                      </div>
+
+                      <table className="admin-table">
+                        <thead>
+                          <tr>
+                            <th>Ordre</th>
+                            <th>Titre</th>
+                            <th>Temps estimé</th>
+                            <th>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {chapitreTheories.map((theorie) => (
+                            <tr key={theorie.id}>
+                              <td>{theorie.order_index}</td>
+                              <td><strong>{theorie.title}</strong></td>
+                              <td>{theorie.estimated_time ? `${theorie.estimated_time} min` : '-'}</td>
+                              <td>
+                                <div className="admin-table-actions">
+                                  <button
+                                    className="btn btn-sm btn-secondary"
+                                    onClick={() => handleOpenEditor(theorie)}
+                                  >
+                                    Modifier
+                                  </button>
+                                  <button
+                                    className="btn btn-sm btn-danger"
+                                    onClick={() => handleDelete(theorie.id)}
+                                  >
+                                    Supprimer
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-secondary chapitre-subgroup-add"
+                        onClick={() => handleOpenEditor(null, chapitre.id)}
+                      >
+                        + Ajouter une théorie à ce chapitre
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );

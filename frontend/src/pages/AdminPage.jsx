@@ -44,11 +44,27 @@ const AdminPage = () => {
           </button>
         </div>
 
-        <div className="admin-content">
-          {activeTab === 'modules' && <ModuleManager />}
-          {activeTab === 'chapitres' && <ChapitreManager />}
-          {activeTab === 'theories' && <TheorieManager />}
-          {activeTab === 'exercices' && <ExerciceManager />}
+        {/*
+          Les 4 managers restent montés en permanence (visibilité en CSS,
+          jamais démontés) : sans ça, chaque clic d'onglet détruisait le
+          composant actif et le suivant remontait de zéro, refaisait son
+          fetch complet et réaffichait un spinner de chargement à chaque
+          changement d'onglet — perçu comme un "glitch" de la fenêtre.
+          Garder les composants montés élimine le refetch et le spinner
+          après la première visite de chaque onglet, et conserve aussi la
+          sélection en cours dans la sidebar quand on revient sur un onglet.
+        */}
+        <div className="admin-content" style={{ display: activeTab === 'modules' ? 'block' : 'none' }}>
+          <ModuleManager />
+        </div>
+        <div className="admin-content" style={{ display: activeTab === 'chapitres' ? 'block' : 'none' }}>
+          <ChapitreManager />
+        </div>
+        <div className="admin-content" style={{ display: activeTab === 'theories' ? 'block' : 'none' }}>
+          <TheorieManager />
+        </div>
+        <div className="admin-content" style={{ display: activeTab === 'exercices' ? 'block' : 'none' }}>
+          <ExerciceManager />
         </div>
       </div>
     </MainLayout>

@@ -183,17 +183,21 @@ class Chapitre
     }
 
     /**
-     * Récupérer tous les chapitres
+     * Récupérer tous les chapitres, triés selon l'ordre d'affichage réel des
+     * modules (modules.order_index) plutôt que leur id technique : les deux
+     * ne coïncident plus depuis que le tronc commun procédural a été inséré
+     * avant les modules POO existants.
      */
     public static function findAll(bool $publishedOnly = true): array
     {
         $db = Database::getConnection();
 
-        $sql = "SELECT * FROM chapitres";
+        $sql = "SELECT chapitres.* FROM chapitres
+                INNER JOIN modules ON modules.id = chapitres.module_id";
         if ($publishedOnly) {
-            $sql .= " WHERE is_published = 1";
+            $sql .= " WHERE chapitres.is_published = 1";
         }
-        $sql .= " ORDER BY module_id ASC, order_index ASC";
+        $sql .= " ORDER BY modules.order_index ASC, chapitres.order_index ASC";
 
         $stmt = $db->prepare($sql);
         $stmt->execute();
