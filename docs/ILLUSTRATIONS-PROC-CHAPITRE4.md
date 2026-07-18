@@ -6,7 +6,7 @@
 
 ## 🤖 IA recommandée : Ideogram
 
-Ces illustrations sont des **diagrammes de flux avec texte précis** (mots-clés `while`, `for`, conditions, compteurs) — voir `docs/ILLUSTRATIONS-CHAPITRE1.md` pour la justification du choix d'Ideogram sur ce type de visuel.
+Ces illustrations sont des **diagrammes de flux avec texte précis** (mots-clés `while`, `for`, conditions, compteurs) — voir `docs/ILLUSTRATIONS-POO-CHAPITRE1.md` pour la justification du choix d'Ideogram sur ce type de visuel.
 
 - Prompts en anglais, rendu final en français.
 - Une retouche manuelle (Excalidraw/Figma) reste recommandée pour les libellés de code exacts.

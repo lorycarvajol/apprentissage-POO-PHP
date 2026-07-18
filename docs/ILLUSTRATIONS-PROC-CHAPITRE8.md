@@ -6,7 +6,7 @@
 
 ## 🤖 IA recommandée : Ideogram
 
-Diagrammes techniques avec texte précis (noms de variables, appels de fonction) — voir `docs/ILLUSTRATIONS-CHAPITRE1.md` pour la justification du choix d'Ideogram.
+Diagrammes techniques avec texte précis (noms de variables, appels de fonction) — voir `docs/ILLUSTRATIONS-POO-CHAPITRE1.md` pour la justification du choix d'Ideogram.
 
 ---
 

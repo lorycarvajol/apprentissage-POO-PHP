@@ -6,7 +6,7 @@
 
 ## 🤖 IA recommandée : Ideogram
 
-Les regex sont un cas d'école pour l'illustration : un motif abstrait devient concret une fois superposé à une chaîne réelle avec les portions correspondantes surlignées — voir `docs/ILLUSTRATIONS-CHAPITRE1.md` pour la justification du choix d'Ideogram sur les diagrammes à texte précis.
+Les regex sont un cas d'école pour l'illustration : un motif abstrait devient concret une fois superposé à une chaîne réelle avec les portions correspondantes surlignées — voir `docs/ILLUSTRATIONS-POO-CHAPITRE1.md` pour la justification du choix d'Ideogram sur les diagrammes à texte précis.
 
 ---
 

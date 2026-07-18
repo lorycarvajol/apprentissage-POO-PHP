@@ -31,7 +31,7 @@ const ModulesPage = () => {
       <div className="page-container">
         {/* Page Header */}
         <div className="page-header-simple">
-          <h1>Parcours de formation POO PHP</h1>
+          <h1>Parcours de formation PHP</h1>
           <p>Découvrez la Programmation Orientée Objet avec PHP</p>
         </div>
 

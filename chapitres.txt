@@ -1,4 +1,4 @@
-Structure des chapitres - Formation POO PHP/MySQL
+Structure des chapitres - Formation PHP/MySQL
 Module 1 : Fondamentaux de la POO
 Chapitre 1 : Introduction à la Programmation Orientée Objet
 
@@ -194,7 +194,7 @@ Pratique : Tests et débogage
 Projet : Application de gestion (blog, e-commerce simplifié, ou système de réservation)
 
 Cette structure permet une progression logique et complète, avec environ 100-120 heures de formation. Chaque chapitre peut être adapté selon le niveau et le rythme des apprenants. Les exercices vont du simple au complexe, permettant une montée en compétences progressive.RéessayerLnon refait le juste pour aborder la programmation orienté objet, sans le module 6 et 7 le mvc et design patern ainsi que le projet final  sera un autre moduleModifierJe vais restructurer la formation pour se concentrer uniquement sur l'apprentissage de la POO en PHP avec MySQL, sans les patterns avancés ni le projet final.
-Structure des chapitres - Apprentissage POO PHP/MySQL
+Structure des chapitres - Apprentissage PHP/MySQL
 Module 1 : Fondamentaux de la POO
 Chapitre 1 : Introduction à la Programmation Orientée Objet
 

@@ -1,6 +1,6 @@
 -- ================================================================
 -- Base de données : apprentissage_poo
--- Description : Schéma complet pour la plateforme d'apprentissage POO PHP
+-- Description : Schéma complet pour la plateforme d'apprentissage PHP
 -- ================================================================
 
 -- Création de la base de données

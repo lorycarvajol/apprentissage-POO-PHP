@@ -5,7 +5,7 @@ const Footer = () => {
     <footer className="main-footer">
       <div className="footer-container">
         <span className="footer-copyright">
-          © {new Date().getFullYear()} Plateforme d'apprentissage POO PHP
+          © {new Date().getFullYear()} Plateforme d'apprentissage PHP
         </span>
         <nav className="footer-links">
           <Link to="/mentions-legales">Mentions légales</Link>

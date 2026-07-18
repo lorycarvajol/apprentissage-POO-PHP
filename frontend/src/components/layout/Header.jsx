@@ -24,8 +24,8 @@ const Header = () => {
       <div className="header-container">
         {/* Logo / Brand */}
         <Link to="/dashboard" className="header-brand">
-          <span className="brand-icon">📚</span>
-          <span className="brand-text">POO PHP</span>
+          <img src="/images/divers/logo-php.png" alt="" className="brand-icon" />
+          <span className="brand-text">Apprentissage PHP</span>
         </Link>
 
         {/* Navigation */}

@@ -6,7 +6,7 @@
 
 ## 🤖 IA recommandée : Ideogram
 
-Diagramme de flux de données avec texte précis (noms de superglobales, étapes) — voir `docs/ILLUSTRATIONS-CHAPITRE1.md` pour la justification du choix d'Ideogram.
+Diagramme de flux de données avec texte précis (noms de superglobales, étapes) — voir `docs/ILLUSTRATIONS-POO-CHAPITRE1.md` pour la justification du choix d'Ideogram.
 
 ---
 

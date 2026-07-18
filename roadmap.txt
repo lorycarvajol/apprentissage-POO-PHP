@@ -1,11 +1,15 @@
-# 📚 Roadmap - Plateforme d'Apprentissage POO PHP/MySQL
+# 📚 Roadmap - Plateforme d'Apprentissage PHP/MySQL
 
 ## 🎯 Vision du Projet
-Plateforme d'apprentissage interactive permettant d'apprendre la POO en PHP avec suivi de progression, exercices pratiques et système de gamification.
+Plateforme d'apprentissage interactive permettant d'apprendre le PHP — du procédural jusqu'à la POO — avec suivi de progression, exercices pratiques et système de gamification.
 
 Ce document a été réécrit pour refléter l'état réel du projet plutôt qu'un planning théorique d'équipe : c'est un projet solo, déjà largement fonctionnel, pas un plan de sprint à venir. Statuts : ✅ fait · 🟡 partiel · ⬜ pas commencé.
 
 Extension terminée : les 6 modules POO actuels sont désormais précédés d'un tronc commun PHP procédural (syntaxe, structures de contrôle, fonctions, tableaux, chaînes, dates, erreurs) pour que l'apprenant se familiarise avec le langage avant d'aborder l'objet — voir la section dédiée plus bas.
+
+**Rebranding (fait)** : l'application, jusqu'ici nommée "POO PHP", est renommée **"Apprentissage PHP"** — plus fidèle au contenu réel depuis l'ajout du tronc commun procédural (la plateforme n'enseigne plus seulement la POO). Logo PHP officiel ajouté dans le header (`frontend/public/images/divers/logo-php.png`, remplace l'émoji 📚) et utilisé comme favicon. Occurrences mises à jour : `Header.jsx`, `Footer.jsx`, `ModulesPage.jsx`, `index.html` (titre + favicon), `AdminPage`/API self-description (`backend/public/index.php`), emails (`MailerService.php`, `.env`/`.env.example`), `README.md`, `API_DOCUMENTATION.md`, `composer.json`, `schema.sql`, `chapitres.txt`. Le nom du dossier/repo (`apprentissage-POO-PHP`) et les identifiants techniques (`composer.json`/`package.json` → champ `name`) n'ont volontairement pas été touchés (renommer un dossier ou un identifiant de paquet est une opération distincte, plus risquée, non demandée).
+
+**Cohérence des fichiers d'illustrations (fait)** : les 18 fichiers `docs/ILLUSTRATIONS-CHAPITRE*.md` (POO, sans préfixe) renommés en `docs/ILLUSTRATIONS-POO-CHAPITRE*.md` (via `git mv`, historique préservé) pour être symétriques avec les `ILLUSTRATIONS-PROC-CHAPITRE*.md` du tronc commun — avant ce renommage, seul le tronc commun avait un préfixe explicite, ce qui rendait la convention peu lisible. Toutes les références croisées mises à jour (`roadmap.txt`, les 13 fichiers `ILLUSTRATIONS-PROC-CHAPITRE*.md` qui citent le premier fichier POO en exemple, et les 6 scripts `seed_module*_content.php`/`seed_module1_rework.php` qui pointent vers ces fichiers en commentaire).
 
 ---
 
@@ -97,7 +101,7 @@ Même granularité que le contenu POO actuel (6 modules / 18 chapitres, théorie
 - Ch4. Boucles (`while`, `do-while`, `for`, `foreach`, `break`/`continue`)
 - Ch5. Tableaux indexés et associatifs (création, parcours, fonctions courantes : `count`, `in_array`, `array_key_exists`...)
 - Ch6. Tableaux multidimensionnels et fonctions avancées (`array_map`/`array_filter`/`array_reduce`, tri `sort`/`usort`)
-- Fichiers d'illustrations créés : `docs/ILLUSTRATIONS-PROC-CHAPITRE4.md`, `-5.md`, `-6.md` (préfixe `PROC-` pour ne pas entrer en collision avec les `ILLUSTRATIONS-CHAPITRE1-18.md` existants, qui numérotent les chapitres POO).
+- Fichiers d'illustrations créés : `docs/ILLUSTRATIONS-PROC-CHAPITRE4.md`, `-5.md`, `-6.md` (préfixe `PROC-` pour ne pas entrer en collision avec les fichiers POO, qui numérotent les mêmes 1-18 sur leur propre parcours — depuis renommés `ILLUSTRATIONS-POO-CHAPITRE1-18.md` pour une symétrie complète des deux préfixes).
 
 ### ✅ Module 3 — Fonctions et organisation du code (créé en base, module_id=10)
 - Ch7. Déclarer et utiliser des fonctions (paramètres, valeurs par défaut, typage, retour)
@@ -122,7 +126,7 @@ Même granularité que le contenu POO actuel (6 modules / 18 chapitres, théorie
   - Ch15 : `fopen`/`fwrite`/`file_get_contents`/`file_put_contents` sont dans la liste `disable_functions` de `CodeExecutionService` — aucun accès fichier réel n'est possible dans le sandbox. La théorie explique la vraie syntaxe (utile pour un vrai projet), mais les exercices ne portent que sur `json_encode`/`json_decode` (seule partie du chapitre réellement exécutable).
 
 ### ✅ Module 6 — Pont vers la POO (créé en base, module_id=13)
-- Ch16. Pourquoi la POO ? Limites concrètes du procédural sur un cas qui grossit (duplication, état dispersé) — réutilise directement `procedural-vs-oop.png` (déjà présent dans `frontend/public/images/module1-chap1/`, illustré dans `docs/ILLUSTRATIONS-CHAPITRE1.md`) plutôt que de dupliquer un schéma équivalent.
+- Ch16. Pourquoi la POO ? Limites concrètes du procédural sur un cas qui grossit (duplication, état dispersé) — réutilise directement `procedural-vs-oop.png` (déjà présent dans `frontend/public/images/module1-chap1/`, illustré dans `docs/ILLUSTRATIONS-POO-CHAPITRE1.md`) plutôt que de dupliquer un schéma équivalent.
 - Ch17. Structurer les données avant la POO (tableaux associatifs comme "pseudo-objets", et leurs limites)
 - Ch18. Premiers pas de refactorisation vers des classes (aperçu qui prépare directement le module POO "Fondamentaux de la POO")
 - Fichiers d'illustrations créés : `docs/ILLUSTRATIONS-PROC-CHAPITRE17.md` (pseudo-objet vs vrai objet) et `-18.md` (correspondance code-à-code fonction → méthode). Pas de fichier pour Ch16 (réutilise l'image POO existante, voir ci-dessus).

@@ -171,7 +171,7 @@ $router->group('api/gamification', function($router) {
 // ================================================================
 $router->get('', function() {
     echo json_encode([
-        'name' => 'API Plateforme d\'apprentissage POO PHP',
+        'name' => 'API Plateforme d\'apprentissage PHP',
         'version' => '1.0.0',
         'status' => 'online',
         'endpoints' => [

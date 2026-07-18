@@ -3,7 +3,7 @@
 /**
  * Reprise du contenu du Module 1 (Fondamentaux de la POO) :
  * - conversion du contenu Markdown existant en HTML propre
- * - ajout des emplacements d'illustrations (voir docs/ILLUSTRATIONS-CHAPITRE*.md)
+ * - ajout des emplacements d'illustrations (voir docs/ILLUSTRATIONS-POO-CHAPITRE*.md)
  * - complétion des théories/exercices manquants (dont le chapitre 3, vide)
  *
  * Usage : php database/seed_module1_rework.php

@@ -23,7 +23,7 @@ class MailerService
 
             $mail->setFrom(
                 $_ENV['MAIL_FROM_ADDRESS'] ?? 'no-reply@example.com',
-                $_ENV['MAIL_FROM_NAME'] ?? 'Plateforme POO PHP'
+                $_ENV['MAIL_FROM_NAME'] ?? 'Plateforme Apprentissage PHP'
             );
             $mail->addAddress($toEmail, $toName);
 
@@ -46,7 +46,7 @@ class MailerService
 
         $body = "
             <p>Bonjour {$safeName},</p>
-            <p>Merci de votre inscription sur la plateforme d'apprentissage POO PHP. Cliquez sur le lien ci-dessous pour activer votre compte :</p>
+            <p>Merci de votre inscription sur la plateforme d'apprentissage PHP. Cliquez sur le lien ci-dessous pour activer votre compte :</p>
             <p><a href=\"{$safeUrl}\">Vérifier mon adresse email</a></p>
             <p>Si vous n'êtes pas à l'origine de cette inscription, vous pouvez ignorer cet email.</p>
         ";

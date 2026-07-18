@@ -6,7 +6,7 @@
 
 ## 🤖 IA recommandée : Ideogram
 
-Diagramme de structure de données avec texte précis (caractères, index) — voir `docs/ILLUSTRATIONS-CHAPITRE1.md` pour la justification du choix d'Ideogram.
+Diagramme de structure de données avec texte précis (caractères, index) — voir `docs/ILLUSTRATIONS-POO-CHAPITRE1.md` pour la justification du choix d'Ideogram.
 
 ---
 

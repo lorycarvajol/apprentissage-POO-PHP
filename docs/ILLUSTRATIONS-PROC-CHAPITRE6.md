@@ -6,7 +6,7 @@
 
 ## 🤖 IA recommandée : Ideogram
 
-Diagrammes de structure de données et de pipelines de transformation, avec texte précis — voir `docs/ILLUSTRATIONS-CHAPITRE1.md` pour la justification du choix d'Ideogram.
+Diagrammes de structure de données et de pipelines de transformation, avec texte précis — voir `docs/ILLUSTRATIONS-POO-CHAPITRE1.md` pour la justification du choix d'Ideogram.
 
 ---
 

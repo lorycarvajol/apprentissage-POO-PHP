@@ -1,6 +1,6 @@
 {
     "name": "apprentissage-poo/backend",
-    "description": "Backend API for POO PHP Learning Platform",
+    "description": "Backend API for Apprentissage PHP Learning Platform",
     "type": "project",
     "require": {
         "php": "^8.2",

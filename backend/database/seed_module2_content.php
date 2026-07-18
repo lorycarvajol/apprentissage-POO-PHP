@@ -4,7 +4,7 @@
  * Création du contenu du Module 2 (Encapsulation) : les 3 chapitres existaient
  * en base (chapitres id 4, 5, 6) mais étaient entièrement vides (0 théorie,
  * 0 exercice). Contenu écrit directement en HTML avec emplacements
- * d'illustrations (voir docs/ILLUSTRATIONS-CHAPITRE{4,5,6}.md).
+ * d'illustrations (voir docs/ILLUSTRATIONS-POO-CHAPITRE{4,5,6}.md).
  *
  * Usage : php database/seed_module2_content.php
  */

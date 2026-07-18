@@ -4,7 +4,7 @@
  * Création du contenu du Module 6 (POO et Base de données MySQL) : les 4
  * chapitres existaient en base (chapitres id 15, 16, 17, 18) mais étaient
  * entièrement vides. Contenu écrit directement en HTML avec emplacements
- * d'illustrations (voir docs/ILLUSTRATIONS-CHAPITRE{15,16,17,18}.md).
+ * d'illustrations (voir docs/ILLUSTRATIONS-POO-CHAPITRE{15,16,17,18}.md).
  *
  * Usage : php database/seed_module6_content.php
  */

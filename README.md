@@ -1,4 +1,4 @@
-# Plateforme d'Apprentissage POO PHP/MySQL
+# Plateforme d'Apprentissage PHP/MySQL
 
 Plateforme d'apprentissage interactive pour enseigner la Programmation Orientée Objet en PHP avec MySQL.
 

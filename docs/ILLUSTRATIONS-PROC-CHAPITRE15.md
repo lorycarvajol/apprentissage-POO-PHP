@@ -6,7 +6,7 @@
 
 ## 🤖 IA recommandée : Ideogram
 
-Diagramme de correspondance structurelle avec texte précis (clés/valeurs, syntaxe JSON) — voir `docs/ILLUSTRATIONS-CHAPITRE1.md` pour la justification du choix d'Ideogram.
+Diagramme de correspondance structurelle avec texte précis (clés/valeurs, syntaxe JSON) — voir `docs/ILLUSTRATIONS-POO-CHAPITRE1.md` pour la justification du choix d'Ideogram.
 
 ---
 

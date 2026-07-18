@@ -4,7 +4,7 @@
  * Création du contenu du Module 3 (Héritage) : les 3 chapitres existaient en
  * base (chapitres id 7, 8, 9) mais étaient entièrement vides. Contenu écrit
  * directement en HTML avec emplacements d'illustrations (voir
- * docs/ILLUSTRATIONS-CHAPITRE{7,8,9}.md).
+ * docs/ILLUSTRATIONS-POO-CHAPITRE{7,8,9}.md).
  *
  * Usage : php database/seed_module3_content.php
  */

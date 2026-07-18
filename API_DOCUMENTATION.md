@@ -1,4 +1,4 @@
-# Documentation API - Plateforme d'apprentissage POO PHP
+# Documentation API - Plateforme d'apprentissage PHP
 
 ## URL de base
 ```

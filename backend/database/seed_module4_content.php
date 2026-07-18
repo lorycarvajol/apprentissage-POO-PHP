@@ -4,7 +4,7 @@
  * Création du contenu du Module 4 (Polymorphisme et Interfaces) : les 2
  * chapitres existaient en base (chapitres id 10, 11) mais étaient
  * entièrement vides. Contenu écrit directement en HTML avec emplacements
- * d'illustrations (voir docs/ILLUSTRATIONS-CHAPITRE{10,11}.md).
+ * d'illustrations (voir docs/ILLUSTRATIONS-POO-CHAPITRE{10,11}.md).
  *
  * Usage : php database/seed_module4_content.php
  */

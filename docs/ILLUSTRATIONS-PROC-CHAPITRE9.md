@@ -6,7 +6,7 @@
 
 ## 🤖 IA recommandée : Ideogram
 
-Diagramme d'arborescence de fichiers avec texte précis (noms de fichiers, mots-clés `require_once`) — voir `docs/ILLUSTRATIONS-CHAPITRE1.md` pour la justification du choix d'Ideogram.
+Diagramme d'arborescence de fichiers avec texte précis (noms de fichiers, mots-clés `require_once`) — voir `docs/ILLUSTRATIONS-POO-CHAPITRE1.md` pour la justification du choix d'Ideogram.
 
 ---
 
