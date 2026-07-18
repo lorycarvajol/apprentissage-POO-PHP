@@ -5,6 +5,8 @@ Plateforme d'apprentissage interactive permettant d'apprendre la POO en PHP avec
 
 Ce document a été réécrit pour refléter l'état réel du projet plutôt qu'un planning théorique d'équipe : c'est un projet solo, déjà largement fonctionnel, pas un plan de sprint à venir. Statuts : ✅ fait · 🟡 partiel · ⬜ pas commencé.
 
+Extension envisagée : faire précéder les 6 modules POO actuels d'un tronc commun PHP procédural (syntaxe, structures de contrôle, fonctions, tableaux...) pour que l'apprenant se familiarise avec le langage avant d'aborder l'objet — voir la section dédiée plus bas.
+
 ---
 
 ## ✅ Fondations (fait)
@@ -74,6 +76,52 @@ Ce document a été réécrit pour refléter l'état réel du projet plutôt qu'
 
 - ✅ `DashboardController`/`DashboardPage` avec stats
 - ⬜ À vérifier : couverture complète des graphiques prévus à l'origine (progression dans le temps, réussite/échec, temps par module) — non audité en détail
+
+---
+
+## ⬜ Extension planifiée : tronc commun PHP procédural (avant la POO)
+
+Idée : avant d'attaquer la POO, l'apprenant traverse un tronc commun sur le PHP procédural (syntaxe, structures de contrôle, fonctions, tableaux, chaînes, erreurs) pour être à l'aise avec le langage avant d'aborder les concepts objets. La plateforme démarrerait donc sur ce tronc commun, puis enchaînerait sur les 6 modules POO déjà existants.
+
+Même granularité que le contenu POO actuel (6 modules / 18 chapitres, théories + exercices par chapitre) pour rester cohérent avec le reste de la plateforme :
+
+### Module A — Bases du langage PHP
+- Ch1. Environnement et syntaxe (balises `<?php`, `echo`/`print`, commentaires, variables, types scalaires, `var_dump`)
+- Ch2. Opérateurs et expressions (arithmétiques, comparaison stricte/faible, logiques, concaténation, précédence)
+- Ch3. Structures conditionnelles (`if`/`elseif`/`else`, `switch`, `match`, ternaire, null coalescing `??`/`??=`)
+
+### Module B — Boucles et tableaux
+- Ch4. Boucles (`while`, `do-while`, `for`, `foreach`, `break`/`continue`)
+- Ch5. Tableaux indexés et associatifs (création, parcours, fonctions courantes : `count`, `in_array`, `array_key_exists`...)
+- Ch6. Tableaux multidimensionnels et fonctions avancées (`array_map`/`array_filter`/`array_reduce`, tri `sort`/`usort`)
+
+### Module C — Fonctions et organisation du code
+- Ch7. Déclarer et utiliser des fonctions (paramètres, valeurs par défaut, typage, retour)
+- Ch8. Portée et fonctions avancées (`global`/`static`, arguments variadiques, fonctions anonymes/arrow functions, récursivité)
+- Ch9. Inclusion de fichiers (`include`/`require`/`_once`, organisation d'un script multi-fichiers)
+
+### Module D — Chaînes, dates et données
+- Ch10. Fonctions de chaînes de caractères (formatage, recherche, découpage, `sprintf`)
+- Ch11. Expressions régulières de base (`preg_match`, `preg_replace`)
+- Ch12. Dates et formats (`date()`, notions de base de `DateTime`)
+
+### Module E — Entrées, erreurs et fichiers
+- Ch13. Gestion des erreurs en procédural (`try`/`catch` sur les fonctions natives qui lèvent des exceptions, validation d'entrées)
+- Ch14. Superglobales et formulaires (`$_GET`/`$_POST`/`$_SESSION`, validation basique)
+- Ch15. Fichiers et données (lecture/écriture de fichiers simples, `json_encode`/`json_decode`)
+
+### Module F — Pont vers la POO
+- Ch16. Pourquoi la POO ? Limites concrètes du procédural sur un cas qui grossit (duplication, état dispersé)
+- Ch17. Structurer les données avant la POO (tableaux associatifs comme "pseudo-objets", et leurs limites)
+- Ch18. Premiers pas de refactorisation vers des classes (aperçu qui prépare directement le Module 1 "Fondamentaux de la POO")
+
+### Notes techniques d'implémentation
+- ⬜ Aucun changement de schéma nécessaire : `modules`/`chapitres`/`theories`/`exercices` sont déjà génériques, le contenu procédural se crée via le panel `/admin` existant (`ModuleManager`/`ChapitreManager`/`TheorieManager`/`ExerciceManager`), comme pour les modules POO.
+- ⬜ `CodeExecutionService` (exécution via `proc_open`) fonctionne déjà pour du PHP procédural sans changement — les exercices actuels sont eux-mêmes du procédural en interne (scripts CLI), seule la *notion enseignée* change.
+- ⬜ Ordonnancement : les nouveaux modules doivent avoir `order_index` 1-6 et les modules POO existants passer de 1-6 à 7-12 pour que le tronc commun s'affiche en premier. Les badges (`badges.condition_value`) référencent `module_id` (clé primaire), pas `order_index` — donc ce renumérotage n'impacte pas les conditions de badges existantes (ex. "Débutant" sur `module_id: 1`, "Survivant de PDO" sur `module_id: 6`).
+- ⬜ `PhpCheatSheet` (frontend) et la doc `docs/IMAGES-GUIDE.md` restent valables tels quels ; le cheat-sheet pourrait néanmoins gagner une section procédurale de base.
+- ⬜ Gamification : les badges de progression génériques (`complete_chapter`, `complete_module`, streaks) s'appliquent tels quels aux nouveaux modules ; envisager un badge dédié pour la fin du tronc commun (ex. "Prêt pour l'objet").
+- ⬜ Naming à trancher : garder un seul niveau "modules" continu (1-12) comme aujourd'hui, ou introduire une notion de "parcours"/"track" (procédural vs POO) si on veut plus tard proposer d'autres troncs communs — pas nécessaire pour une première version, juste à garder en tête si l'idée est amenée à grandir.
 
 ---
 
