@@ -114,6 +114,32 @@ function assurerContrainteUnique(PDO $pdo, string $table, string $index, string 
 }
 
 /**
+ * Vrai si l'erreur signale simplement que la modification est DÉJÀ appliquée.
+ *
+ * C'est ce qui rend le script rejouable à chaque démarrage du conteneur. Les
+ * migrations `add_*.sql` ne sont pas écrites de façon idempotente — MySQL ne
+ * connaît pas `ADD COLUMN IF NOT EXISTS` — donc rejouer un `ALTER TABLE users
+ * ADD COLUMN reset_token ...` lève « Duplicate column name ». C'est attendu, et
+ * ce n'est pas une erreur à afficher.
+ *
+ * Le test porte sur le CODE d'erreur du pilote, pas sur le texte du message :
+ * les messages MySQL peuvent être traduits selon la configuration du serveur,
+ * et un `strpos($message, 'already exists')` cesserait alors de reconnaître le
+ * cas nominal — le script se mettrait à crier à chaque redémarrage.
+ */
+function estErreurDejaApplique(PDOException $e): bool
+{
+    // 1050 table déjà existante            1060 colonne déjà existante
+    // 1061 index déjà existant             1062 doublon sur une clé unique
+    // 1091 objet à supprimer déjà absent   1826 contrainte déjà existante
+    $codesTolerés = [1050, 1060, 1061, 1062, 1091, 1826];
+
+    $code = $e->errorInfo[1] ?? null;
+
+    return $code !== null && in_array((int) $code, $codesTolerés, true);
+}
+
+/**
  * Vrai si l'instruction est un INSERT visant l'une des tables données.
  *
  * Sert à NE PAS jouer un seed dont la contrainte d'unicité n'a pas pu être
@@ -172,30 +198,53 @@ try {
     }
     echo "\n";
 
-    // Exécution du fichier schema.sql
+    // Exécution du schéma, PUIS des migrations qui le complètent.
+    //
+    // L'ordre n'est pas négociable et n'est pas alphabétique :
+    //   1. schema.sql             — tables de base
+    //   2. add_password_reset.sql — colonnes d'auth sur `users`, + login_history
+    //   3. add_auth_hardening.sql — ALTER sur login_history, + refresh_tokens
+    // add_auth_hardening.sql modifie une table que add_password_reset.sql crée.
+    //
+    // Ces deux migrations étaient absentes d'ici, et c'est ce qui rendait
+    // l'authentification inopérante sur toute installation neuve : `users` n'y
+    // avait ni `email_verified` ni `email_verification_token`, et les tables
+    // `login_history` / `refresh_tokens` n'existaient pas. Symptôme observé en
+    // production le 18/08/2026 : POST /api/auth/register répondait 500
+    // (« Unknown column 'email_verification_token' », EmailVerificationService),
+    // après avoir tout de même créé le compte — donc des comptes orphelins
+    // inutilisables, et aucune connexion possible.
     echo Color::YELLOW . "[3/4] Création du schéma de base de données...\n" . Color::RESET;
-    $schemaFile = __DIR__ . '/schema.sql';
 
-    if (!file_exists($schemaFile)) {
-        throw new Exception("Fichier schema.sql non trouvé");
-    }
+    $fichiersSql = ['schema.sql', 'add_password_reset.sql', 'add_auth_hardening.sql'];
 
-    foreach (decouperSql(file_get_contents($schemaFile)) as $statement) {
-        if ($seedsBloques !== [] && estInsertVers($statement, $seedsBloques)) {
-            echo Color::YELLOW . "  ⚠ Seed ignoré : contrainte d'unicité absente (doublons à traiter d'abord).\n" . Color::RESET;
+    foreach ($fichiersSql as $nomFichier) {
+        $chemin = __DIR__ . '/' . $nomFichier;
+
+        if (!file_exists($chemin)) {
+            if ($nomFichier === 'schema.sql') {
+                throw new Exception("Fichier schema.sql non trouvé");
+            }
+            echo Color::YELLOW . "  ⚠ $nomFichier absent — ignoré.\n" . Color::RESET;
             continue;
         }
 
-        try {
-            $pdo->exec($statement);
-        } catch (PDOException $e) {
-            // Attendu quand la base est déjà en place : ces deux erreurs sont
-            // exactement ce qui rend le script rejouable.
-            if (strpos($e->getMessage(), 'already exists') === false
-                && strpos($e->getMessage(), 'Duplicate entry') === false) {
-                echo Color::RED . "Erreur: " . $e->getMessage() . "\n" . Color::RESET;
+        foreach (decouperSql(file_get_contents($chemin)) as $statement) {
+            if ($seedsBloques !== [] && estInsertVers($statement, $seedsBloques)) {
+                echo Color::YELLOW . "  ⚠ Seed ignoré : contrainte d'unicité absente (doublons à traiter d'abord).\n" . Color::RESET;
+                continue;
+            }
+
+            try {
+                $pdo->exec($statement);
+            } catch (PDOException $e) {
+                if (!estErreurDejaApplique($e)) {
+                    echo Color::RED . "Erreur [$nomFichier] : " . $e->getMessage() . "\n" . Color::RESET;
+                }
             }
         }
+
+        echo "  ✓ $nomFichier\n";
     }
 
     echo Color::GREEN . "✓ Schéma appliqué\n" . Color::RESET;
