@@ -11,6 +11,7 @@
  */
 
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/content_installer.php';
 
 use Dotenv\Dotenv;
 
@@ -254,30 +255,56 @@ try {
     echo "    quiz, questions\n\n";
 
     // Contenu de démonstration — installations NEUVES uniquement.
-    echo Color::YELLOW . "[4/4] Contenu de démarrage...\n" . Color::RESET;
-    $seedFile = __DIR__ . '/seed_data_simple.sql';
+    // Contenu du cours — installations NEUVES uniquement.
+    //
+    // Ce que ce bloc installe a changé, et le motif compte : il jouait
+    // seed_data_simple.sql, un échafaudage de démonstration (18 chapitres
+    // presque vides, aucun exercice) visant des module_id codés en dur. C'est ce
+    // qui s'est retrouvé en ligne le 18/08/2026 : un site public affichant six
+    // modules POO sans tronc commun procédural, seize chapitres sur dix-huit
+    // sans la moindre théorie, et pas un seul exercice.
+    //
+    // Le vrai cours vit désormais dans database/content.json — 12 modules
+    // (6 procéduraux puis 6 POO), 36 chapitres, 124 théories, 87 exercices —
+    // installé par la même routine que database/import_content.php.
+    // seed_data_simple.sql ne sert plus que de repli s'il n'y a pas de
+    // content.json.
+    echo Color::YELLOW . "[4/4] Contenu du cours...\n" . Color::RESET;
     $chapitresExistants = (int) $pdo->query("SELECT COUNT(*) FROM chapitres")->fetchColumn();
+    $contenu = chargerContenu(__DIR__ . '/content.json');
 
-    if (!file_exists($seedFile)) {
-        echo "  Aucun fichier seed_data_simple.sql — ignoré.\n\n";
-    } elseif ($chapitresExistants > 0) {
-        // Ce fichier insère des chapitres et des théories en visant des
-        // module_id/chapitre_id codés en dur (1 à 6), et sans INSERT IGNORE.
-        // Le rejouer sur une base qui a déjà du contenu créerait des doublons
-        // rattachés à des modules arbitraires — le vrai contenu du cours vient
-        // des scripts database/seed_module*.php, pas d'ici.
-        echo "  $chapitresExistants chapitres déjà en base : contenu de démonstration ignoré.\n\n";
-    } else {
-        foreach (decouperSql(file_get_contents($seedFile)) as $statement) {
-            try {
-                $pdo->exec($statement);
-            } catch (PDOException $e) {
-                if (strpos($e->getMessage(), 'Duplicate entry') === false) {
-                    echo Color::RED . "Warning: " . $e->getMessage() . "\n" . Color::RESET;
-                }
+    if ($chapitresExistants > 0) {
+        // Jamais d'écrasement automatique : le contenu peut avoir été enrichi
+        // depuis /admin, et l'installer effacerait au passage la progression des
+        // apprenants (ON DELETE CASCADE depuis `chapitres`). Le remplacement
+        // reste une décision explicite, via import_content.php.
+        echo "  $chapitresExistants chapitres déjà en base — contenu laissé intact.\n";
+        echo "  (pour le remplacer par celui de content.json : php database/import_content.php)\n\n";
+    } elseif ($contenu !== null) {
+        try {
+            $inseres = installerContenu($pdo, $contenu);
+            printf(
+                "  %d modules, %d chapitres, %d théories, %d exercices\n",
+                $inseres['modules'],
+                $inseres['chapitres'],
+                $inseres['theories'],
+                $inseres['exercices']
+            );
+            // Indispensable ici, pas optionnel : installer le tronc commun
+            // procédural déplace le module MySQL du rang 6 au rang 12. Sans ce
+            // réalignement, « Survivant de PDO » viserait « Pont vers la POO »
+            // et ne serait jamais décerné — sans qu'aucune erreur ne le dise.
+            foreach (alignerBadgesSurContenu($pdo) as $c) {
+                printf("  badge « %s » : %s → %s\n", $c['badge'], $c['avant'], $c['apres']);
             }
+
+            echo Color::GREEN . "✓ Contenu du cours installé depuis content.json\n\n" . Color::RESET;
+        } catch (Throwable $e) {
+            echo Color::RED . "Erreur à l'installation du contenu : " . $e->getMessage() . "\n\n" . Color::RESET;
         }
-        echo Color::GREEN . "✓ Contenu de démarrage inséré\n\n" . Color::RESET;
+    } else {
+        echo Color::YELLOW . "  content.json absent — aucun contenu installé.\n" . Color::RESET;
+        echo "  (le générer depuis une base à jour : php database/export_content.php)\n\n";
     }
 
     // Afficher les statistiques
