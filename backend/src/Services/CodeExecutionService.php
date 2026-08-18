@@ -16,12 +16,120 @@ class CodeExecutionService
         . 'require,require_once,eval,assert,ini_set,putenv,dl,posix_kill';
 
     /**
-     * Exécuter un extrait de code PHP dans un processus isolé, avec timeout,
-     * limite mémoire et fonctions sensibles désactivées.
+     * Marge accordée au conteneur sandbox au-delà de son propre timeout : il
+     * doit avoir le temps de tuer le processus et de répondre avant que le
+     * backend n'abandonne de son côté.
+     */
+    private const REMOTE_TIMEOUT_SECONDS = self::TIMEOUT_SECONDS + 10;
+
+    /**
+     * Exécuter un extrait de code PHP soumis par un apprenant.
+     *
+     * Deux modes, choisis par la présence de SANDBOX_URL :
+     *
+     *  - **Production** (SANDBOX_URL renseignée) : le code part vers le
+     *    conteneur `sandbox`, isolé sur un réseau Docker `internal` — donc sans
+     *    aucun accès sortant — avec ses propres quotas CPU/mémoire/PID, un
+     *    système de fichiers en lecture seule et un utilisateur non-root. Un
+     *    échappement du bac à sable PHP n'y trouve ni la base de données, ni les
+     *    secrets applicatifs, ni Internet.
+     *  - **Développement** (SANDBOX_URL absente) : exécution locale par
+     *    proc_open, comme avant. C'est ce qui permet à scripts/start-dev.ps1 de
+     *    continuer à fonctionner sur WAMP sans Docker.
+     *
+     * Le durcissement PHP (disable_functions, open_basedir, limites) s'applique
+     * dans les deux cas : c'est la même méthode runLocally() qui s'exécute, ici
+     * ou dans le conteneur sandbox.
      *
      * @return array{output: string, error: ?string, timed_out: bool, exit_code: ?int}
      */
     public static function run(string $code): array
+    {
+        $sandboxUrl = trim((string) ($_ENV['SANDBOX_URL'] ?? ''));
+
+        if ($sandboxUrl !== '') {
+            return self::runRemotely($sandboxUrl, $code);
+        }
+
+        return self::runLocally($code);
+    }
+
+    /**
+     * Déléguer l'exécution au conteneur sandbox.
+     *
+     * @return array{output: string, error: ?string, timed_out: bool, exit_code: ?int}
+     */
+    private static function runRemotely(string $sandboxUrl, string $code): array
+    {
+        if (!function_exists('curl_init')) {
+            error_log('CodeExecutionService: SANDBOX_URL est défini mais ext-curl est absent.');
+            return self::failure("Le service d'exécution est indisponible");
+        }
+
+        $payload = json_encode(['code' => $code], JSON_UNESCAPED_UNICODE);
+
+        $curl = curl_init($sandboxUrl);
+        curl_setopt_array($curl, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => $payload,
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT => self::REMOTE_TIMEOUT_SECONDS,
+            // Le sandbox est un service interne joint par son nom Docker : ni
+            // redirection ni protocole autre que HTTP ne sont attendus.
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_PROTOCOLS => CURLPROTO_HTTP,
+        ]);
+
+        $body = curl_exec($curl);
+        $status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+        $curlError = curl_error($curl);
+        curl_close($curl);
+
+        if ($body === false || $status !== 200) {
+            error_log("CodeExecutionService: sandbox injoignable (HTTP $status) $curlError");
+            return self::failure("Le service d'exécution est momentanément indisponible");
+        }
+
+        $decoded = json_decode((string) $body, true);
+
+        // Le sandbox répond toujours avec ces quatre clés ; une réponse d'une
+        // autre forme signale un runner défaillant, pas un code fautif — ne pas
+        // la présenter à l'apprenant comme le résultat de sa soumission.
+        if (!is_array($decoded) || !array_key_exists('output', $decoded)) {
+            error_log('CodeExecutionService: réponse inattendue du sandbox : ' . substr((string) $body, 0, 500));
+            return self::failure("Réponse inattendue du service d'exécution");
+        }
+
+        return [
+            'output' => (string) ($decoded['output'] ?? ''),
+            'error' => isset($decoded['error']) ? (string) $decoded['error'] : null,
+            'timed_out' => (bool) ($decoded['timed_out'] ?? false),
+            'exit_code' => isset($decoded['exit_code']) ? (int) $decoded['exit_code'] : null,
+        ];
+    }
+
+    /**
+     * @return array{output: string, error: ?string, timed_out: bool, exit_code: ?int}
+     */
+    private static function failure(string $message): array
+    {
+        return ['output' => '', 'error' => $message, 'timed_out' => false, 'exit_code' => null];
+    }
+
+    /**
+     * Exécuter un extrait de code PHP dans un processus isolé, avec timeout,
+     * limite mémoire et fonctions sensibles désactivées.
+     *
+     * Publique parce que c'est le point d'entrée du runner du conteneur sandbox
+     * (docker/sandbox/runner.php), qui appelle cette méthode directement : lui
+     * laisser passer par run() le ferait boucler sur lui-même si SANDBOX_URL
+     * venait à être définie dans son environnement.
+     *
+     * @return array{output: string, error: ?string, timed_out: bool, exit_code: ?int}
+     */
+    public static function runLocally(string $code): array
     {
         $scratchDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'poo_exec_' . bin2hex(random_bytes(8));
         mkdir($scratchDir, 0700, true);

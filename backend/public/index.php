@@ -14,9 +14,17 @@ use App\Controllers\GamificationController;
 use App\Middleware\AuthMiddleware;
 use Dotenv\Dotenv;
 
-// Charger les variables d'environnement
+// Charger les variables d'environnement.
+//
+// safeLoad() (et non load()) : en conteneur il n'y a pas de fichier .env — la
+// configuration arrive par l'environnement injecté par Docker (env_file), et
+// load() lèverait une exception à la première requête. En développement, le
+// .env local est lu exactement comme avant.
+//
+// createImmutable garantit au passage que l'environnement du conteneur reste
+// prioritaire sur un éventuel .env qui aurait été copié dans l'image.
 $dotenv = Dotenv::createImmutable(__DIR__ . '/..');
-$dotenv->load();
+$dotenv->safeLoad();
 
 // Gérer CORS
 Cors::handle();

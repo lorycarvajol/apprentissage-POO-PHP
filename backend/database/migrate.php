@@ -3,15 +3,21 @@
 /**
  * Script de migration de base de données
  * Exécute les fichiers SQL pour créer le schéma et insérer les données initiales
+ *
+ * Ce script est joué à CHAQUE démarrage du conteneur backend en production
+ * (docker/backend-entrypoint.sh) : tout ce qu'il fait doit rester rejouable
+ * sans effet de bord. C'est la raison d'être des contraintes d'unicité posées
+ * plus bas et des `INSERT IGNORE` de schema.sql.
  */
 
 require_once __DIR__ . '/../vendor/autoload.php';
 
 use Dotenv\Dotenv;
 
-// Charger les variables d'environnement
+// safeLoad() : ce script est aussi lancé au démarrage du conteneur backend,
+// où il n'y a pas de fichier .env — la configuration arrive par l'environnement.
 $dotenv = Dotenv::createImmutable(__DIR__ . '/..');
-$dotenv->load();
+$dotenv->safeLoad();
 
 // Couleurs pour le terminal
 class Color {
@@ -20,6 +26,111 @@ class Color {
     const YELLOW = "\033[33m";
     const BLUE = "\033[34m";
     const RESET = "\033[0m";
+}
+
+/**
+ * Découpe un fichier SQL en instructions exécutables.
+ *
+ * Le piège, et il est silencieux : chaque CREATE TABLE de schema.sql est
+ * précédé d'un bloc « -- Table : X » sans point-virgule entre les deux. Un
+ * découpage naïf par ';' produit donc des morceaux qui COMMENCENT par « -- »,
+ * et un filtre `^--` classait tout le morceau — commentaire ET instruction SQL
+ * qui suit — comme un commentaire pur. Résultat mesuré sur ce fichier : 18
+ * morceaux, 1 seul retenu (`USE apprentissage_poo`). Aucune table n'était
+ * jamais créée, aucun badge jamais inséré, et pas la moindre erreur affichée.
+ *
+ * On retire donc les lignes de commentaire AVANT de découper, au lieu d'écarter
+ * les morceaux qui en commencent une.
+ *
+ * Les instructions `USE` et `CREATE DATABASE` sont également écartées : les
+ * fichiers SQL de ce dossier codent « apprentissage_poo » en dur pour rester
+ * jouables tels quels avec le client mysql, mais les exécuter ici annulerait le
+ * `USE $dbname` fait plus haut. Une migration lancée avec un DB_NAME différent
+ * irait alors écrire dans « apprentissage_poo » sans rien signaler — c'est
+ * migrate.php qui fait autorité sur le nom de la base, pas les fichiers SQL.
+ *
+ * @return string[]
+ */
+function decouperSql(string $sql): array
+{
+    $sansCommentaires = preg_replace('/^\s*--.*$/m', '', $sql);
+
+    return array_values(array_filter(
+        array_map('trim', explode(';', $sansCommentaires)),
+        fn(string $stmt): bool => $stmt !== ''
+            && preg_match('/^(USE|CREATE\s+DATABASE)\b/i', $stmt) !== 1
+    ));
+}
+
+/**
+ * Pose une contrainte d'unicité si elle manque, sans échouer si elle est déjà
+ * là ni si la table n'existe pas encore (installation neuve : c'est le
+ * CREATE TABLE de schema.sql qui la portera).
+ *
+ * Ces contraintes doivent exister AVANT que les `INSERT IGNORE` du seed ne
+ * s'exécutent : sans elles, « IGNORE » n'a rien à ignorer et le seed réinsère
+ * tout à chaque passage.
+ *
+ * @return bool true si la table peut recevoir son seed en toute sécurité.
+ */
+function assurerContrainteUnique(PDO $pdo, string $table, string $index, string $colonne): bool
+{
+    $stmt = $pdo->prepare(
+        "SELECT COUNT(*) FROM information_schema.TABLES
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = :table"
+    );
+    $stmt->execute(['table' => $table]);
+
+    if ((int) $stmt->fetchColumn() === 0) {
+        // Table pas encore créée : le CREATE TABLE de schema.sql, joué juste
+        // après, portera la contrainte lui-même.
+        return true;
+    }
+
+    $stmt = $pdo->prepare(
+        "SELECT COUNT(*) FROM information_schema.STATISTICS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = :table AND INDEX_NAME = :index"
+    );
+    $stmt->execute(['table' => $table, 'index' => $index]);
+
+    if ((int) $stmt->fetchColumn() > 0) {
+        return true; // Déjà posée.
+    }
+
+    try {
+        $pdo->exec("ALTER TABLE `$table` ADD UNIQUE KEY `$index` (`$colonne`)");
+        echo Color::GREEN . "  ✓ Contrainte $index ajoutée sur $table\n" . Color::RESET;
+        return true;
+    } catch (PDOException $e) {
+        // Cas typique : des doublons existent déjà sur cette colonne.
+        $remede = $table === 'badges'
+            ? 'php database/migrate_dedupe_badges.php'
+            : "dédoublonner `$table` sur `$colonne` à la main, puis relancer cette migration";
+
+        echo Color::RED . "  ✗ Impossible d'ajouter $index sur $table : " . $e->getMessage() . "\n" . Color::RESET;
+        echo Color::YELLOW . "    → $remede\n" . Color::RESET;
+        return false;
+    }
+}
+
+/**
+ * Vrai si l'instruction est un INSERT visant l'une des tables données.
+ *
+ * Sert à NE PAS jouer un seed dont la contrainte d'unicité n'a pas pu être
+ * posée : sans contrainte, `INSERT IGNORE` n'ignore rien et aggraverait le
+ * problème de doublons au lieu de le laisser en l'état.
+ *
+ * @param string[] $tables
+ */
+function estInsertVers(string $statement, array $tables): bool
+{
+    foreach ($tables as $table) {
+        if (preg_match('/^INSERT\s+(IGNORE\s+)?INTO\s+`?' . preg_quote($table, '/') . '`?\b/i', $statement) === 1) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 echo Color::BLUE . "=================================================\n" . Color::RESET;
@@ -35,81 +146,92 @@ $password = $_ENV['DB_PASS'] ?? '';
 
 try {
     // Connexion sans base de données spécifique
-    echo Color::YELLOW . "[1/3] Connexion au serveur MySQL...\n" . Color::RESET;
+    echo Color::YELLOW . "[1/4] Connexion au serveur MySQL...\n" . Color::RESET;
     $dsn = "mysql:host=$host;port=$port;charset=utf8mb4";
     $pdo = new PDO($dsn, $username, $password, [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
     ]);
     echo Color::GREEN . "✓ Connexion établie\n\n" . Color::RESET;
 
+    // Créée explicitement ici plutôt qu'en comptant sur le CREATE DATABASE de
+    // schema.sql : le nom de la base vient de DB_NAME, alors que schema.sql
+    // code « apprentissage_poo » en dur.
+    $pdo->exec("CREATE DATABASE IF NOT EXISTS `$dbname` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+    $pdo->exec("USE `$dbname`");
+
+    echo Color::YELLOW . "[2/4] Vérification des contraintes d'unicité...\n" . Color::RESET;
+    // Sur une installation neuve, les CREATE TABLE de schema.sql les portent
+    // déjà. Sur une base antérieure à leur introduction, un CREATE TABLE déjà
+    // joué ne les ajoutera jamais : c'est ici que le rattrapage se fait.
+    $seedsBloques = [];
+    if (!assurerContrainteUnique($pdo, 'badges', 'uq_badges_name', 'name')) {
+        $seedsBloques[] = 'badges';
+    }
+    if (!assurerContrainteUnique($pdo, 'modules', 'uq_modules_title', 'title')) {
+        $seedsBloques[] = 'modules';
+    }
+    echo "\n";
+
     // Exécution du fichier schema.sql
-    echo Color::YELLOW . "[2/3] Création du schéma de base de données...\n" . Color::RESET;
+    echo Color::YELLOW . "[3/4] Création du schéma de base de données...\n" . Color::RESET;
     $schemaFile = __DIR__ . '/schema.sql';
 
     if (!file_exists($schemaFile)) {
         throw new Exception("Fichier schema.sql non trouvé");
     }
 
-    $schema = file_get_contents($schemaFile);
+    foreach (decouperSql(file_get_contents($schemaFile)) as $statement) {
+        if ($seedsBloques !== [] && estInsertVers($statement, $seedsBloques)) {
+            echo Color::YELLOW . "  ⚠ Seed ignoré : contrainte d'unicité absente (doublons à traiter d'abord).\n" . Color::RESET;
+            continue;
+        }
 
-    // Séparer les requêtes SQL (par point-virgule)
-    $statements = array_filter(
-        array_map('trim', explode(';', $schema)),
-        fn($stmt) => !empty($stmt) && !preg_match('/^--/', $stmt)
-    );
+        try {
+            $pdo->exec($statement);
+        } catch (PDOException $e) {
+            // Attendu quand la base est déjà en place : ces deux erreurs sont
+            // exactement ce qui rend le script rejouable.
+            if (strpos($e->getMessage(), 'already exists') === false
+                && strpos($e->getMessage(), 'Duplicate entry') === false) {
+                echo Color::RED . "Erreur: " . $e->getMessage() . "\n" . Color::RESET;
+            }
+        }
+    }
 
-    foreach ($statements as $statement) {
-        if (!empty($statement)) {
+    echo Color::GREEN . "✓ Schéma appliqué\n" . Color::RESET;
+    echo "  - Database: $dbname\n";
+    echo "  - Tables: users, modules, chapitres, theories, exercices, progression,\n";
+    echo "    theorie_lue, exercice_soumis, badges, user_badges, points, streaks,\n";
+    echo "    quiz, questions\n\n";
+
+    // Contenu de démonstration — installations NEUVES uniquement.
+    echo Color::YELLOW . "[4/4] Contenu de démarrage...\n" . Color::RESET;
+    $seedFile = __DIR__ . '/seed_data_simple.sql';
+    $chapitresExistants = (int) $pdo->query("SELECT COUNT(*) FROM chapitres")->fetchColumn();
+
+    if (!file_exists($seedFile)) {
+        echo "  Aucun fichier seed_data_simple.sql — ignoré.\n\n";
+    } elseif ($chapitresExistants > 0) {
+        // Ce fichier insère des chapitres et des théories en visant des
+        // module_id/chapitre_id codés en dur (1 à 6), et sans INSERT IGNORE.
+        // Le rejouer sur une base qui a déjà du contenu créerait des doublons
+        // rattachés à des modules arbitraires — le vrai contenu du cours vient
+        // des scripts database/seed_module*.php, pas d'ici.
+        echo "  $chapitresExistants chapitres déjà en base : contenu de démonstration ignoré.\n\n";
+    } else {
+        foreach (decouperSql(file_get_contents($seedFile)) as $statement) {
             try {
                 $pdo->exec($statement);
             } catch (PDOException $e) {
-                // Ignorer les erreurs de tables déjà existantes
-                if (strpos($e->getMessage(), 'already exists') === false) {
-                    echo Color::RED . "Erreur: " . $e->getMessage() . "\n" . Color::RESET;
+                if (strpos($e->getMessage(), 'Duplicate entry') === false) {
+                    echo Color::RED . "Warning: " . $e->getMessage() . "\n" . Color::RESET;
                 }
             }
         }
-    }
-
-    echo Color::GREEN . "✓ Schéma créé avec succès\n" . Color::RESET;
-    echo "  - Database: $dbname\n";
-    echo "  - Tables: users, modules, chapitres, theories, exercices, etc.\n\n";
-
-    // Exécution du fichier seed_data_simple.sql
-    echo Color::YELLOW . "[3/3] Insertion des données initiales...\n" . Color::RESET;
-    $seedFile = __DIR__ . '/seed_data_simple.sql';
-
-    if (file_exists($seedFile)) {
-        $seedData = file_get_contents($seedFile);
-
-        $statements = array_filter(
-            array_map('trim', explode(';', $seedData)),
-            fn($stmt) => !empty($stmt) && !preg_match('/^--/', $stmt)
-        );
-
-        foreach ($statements as $statement) {
-            if (!empty($statement)) {
-                try {
-                    $pdo->exec($statement);
-                } catch (PDOException $e) {
-                    // Continuer même en cas d'erreur (données déjà existantes)
-                    if (strpos($e->getMessage(), 'Duplicate entry') === false) {
-                        echo Color::RED . "Warning: " . $e->getMessage() . "\n" . Color::RESET;
-                    }
-                }
-            }
-        }
-
-        echo Color::GREEN . "✓ Données initiales insérées\n" . Color::RESET;
-        echo "  - 6 modules de formation\n";
-        echo "  - 18 chapitres\n";
-        echo "  - Exemples de théories et exercices\n";
-        echo "  - 5 badges par défaut\n\n";
+        echo Color::GREEN . "✓ Contenu de démarrage inséré\n\n" . Color::RESET;
     }
 
     // Afficher les statistiques
-    $pdo->exec("USE $dbname");
-
     $stats = [
         'modules' => $pdo->query("SELECT COUNT(*) FROM modules")->fetchColumn(),
         'chapitres' => $pdo->query("SELECT COUNT(*) FROM chapitres")->fetchColumn(),

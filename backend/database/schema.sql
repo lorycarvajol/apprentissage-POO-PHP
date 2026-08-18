@@ -42,6 +42,13 @@ CREATE TABLE modules (
     is_published BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    -- Même logique que pour badges.name : c'est le titre qui identifie un
+    -- module, et c'est lui qui rend le seed plus bas rejouable. migrate.php est
+    -- joué à chaque démarrage du conteneur backend ; sans cette contrainte,
+    -- l'INSERT IGNORE n'a rien à ignorer et les six modules sont réinsérés à
+    -- chaque fois. order_index ne peut pas jouer ce rôle : les seeds du tronc
+    -- commun procédural le décalent (voir seed_module_procedural_A.php).
+    UNIQUE KEY uq_modules_title (title),
     INDEX idx_order (order_index)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -184,6 +191,15 @@ CREATE TABLE badges (
     condition_value JSON COMMENT 'Valeur de la condition',
     points_reward INT DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    -- Le nom identifie le badge : c'est lui qui rend le seed rejouable.
+    -- Sans cette contrainte, l'INSERT plus bas ne lève jamais « Duplicate
+    -- entry », migrate.php n'a donc rien à ignorer et réinsère la collection
+    -- entière à chaque exécution — et docker/backend-entrypoint.sh le joue à
+    -- chaque démarrage du conteneur backend. Constaté en production sur le
+    -- projet jumeau apprentissage-JS le 17/08/2026 : 95 badges en base après
+    -- cinq déploiements, titres obtenus en double, et une salle des trophées
+    -- annonçant « 7 / 95 » au lieu de « 7 / 19 ».
+    UNIQUE KEY uq_badges_name (name),
     INDEX idx_category (category)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -282,7 +298,7 @@ CREATE TABLE questions (
 -- ================================================================
 
 -- Insertion des modules de formation
-INSERT INTO modules (title, description, order_index) VALUES
+INSERT IGNORE INTO modules (title, description, order_index) VALUES
 ('Fondamentaux de la POO', 'Introduction aux concepts de base de la programmation orientée objet', 1),
 ('Encapsulation', 'Maîtriser l\'encapsulation et la visibilité en PHP', 2),
 ('Héritage', 'Comprendre et utiliser l\'héritage en POO', 3),
@@ -291,9 +307,19 @@ INSERT INTO modules (title, description, order_index) VALUES
 ('POO et Base de données MySQL', 'Intégration de la POO avec MySQL', 6);
 
 -- Insertion de quelques badges par défaut
-INSERT INTO badges (name, description, icon, category, condition_type, condition_value, points_reward) VALUES
+--
+-- INSERT IGNORE, et non INSERT : migrate.php est rejoué à chaque démarrage du
+-- conteneur backend (docker/backend-entrypoint.sh). Combiné à la contrainte
+-- d'unicité sur `name` déclarée plus haut, c'est ce qui rend ce seed réellement
+-- idempotent plutôt que seulement réputé tel. Ne pas remettre un INSERT nu ici.
+--
+-- Les conditions portant sur un module utilisent `module_order` — le rang
+-- affiché du module (« Module 1 ») — et non son id technique : ce seed est joué
+-- avant qu'aucun module n'existe, y écrire un auto-incrément revient à parier
+-- sur l'ordre de création du contenu. Voir GamificationService::isConditionMet().
+INSERT IGNORE INTO badges (name, description, icon, category, condition_type, condition_value, points_reward) VALUES
 ('Premier Pas', 'Complétez votre premier chapitre', 'first-step.png', 'progression', 'complete_chapter', '{"count": 1}', 50),
-('Débutant', 'Complétez le Module 1', 'beginner.png', 'progression', 'complete_module', '{"module_id": 1}', 100),
+('Débutant', 'Complétez le Module 1', 'beginner.png', 'progression', 'complete_module', '{"module_order": 1}', 100),
 ('Marathonien', 'Série de 7 jours consécutifs', 'streak-7.png', 'streak', 'streak_days', '{"days": 7}', 150),
 ('Perfectionniste', 'Réussissez 10 exercices du premier coup', 'perfectionist.png', 'achievement', 'first_try_success', '{"count": 10}', 200),
 ('Expert POO', 'Complétez tous les modules', 'expert.png', 'progression', 'complete_all_modules', '{}', 500),
@@ -310,5 +336,29 @@ INSERT INTO badges (name, description, icon, category, condition_type, condition
 ('Chevalier', 'Adoubé ! Vous portez fièrement les couleurs du royaume POO (1000 points cumulés).', 'grade-chevalier.png', 'grade', 'points_total', '{"count": 1000}', 100),
 ('Baron', 'Un fief vous est confié : la noblesse du code vous reconnaît comme l''un des siens (2000 points cumulés).', 'grade-baron.png', 'grade', 'points_total', '{"count": 2000}', 200),
 ('Roi', 'Vous régnez sans partage sur le royaume de la Programmation Orientée Objet. Longue vie au Roi ! (3200 points cumulés)', 'grade-roi.png', 'grade', 'points_total', '{"count": 3200}', 400),
-('Survivant de PDO', 'Vous avez traversé les requêtes SQL, les jointures et les PDOException sans perdre la raison. Chapeau bas.', 'pdo-survivor.png', 'achievement', 'complete_module', '{"module_id": 6}', 150),
-('Tenace', 'Cinq échecs, six tentatives, une victoire. La persévérance a fini par payer.', 'stubborn.png', 'special', 'late_success', '{"min_attempt": 6}', 75);
+-- Rang 6 = « POO et Base de données MySQL » DANS CE FICHIER, qui ne sème que
+-- les six modules POO. Sur une base au contenu complet, ce n'est plus vrai :
+-- database/seed_module_procedural_A.php décale les modules POO vers les rangs
+-- 7-12 pour insérer le tronc commun procédural devant. Contrairement aux autres
+-- badges, celui-ci ne désigne pas un rang mais un contenu précis — c'est
+-- database/migrate_badges_module_order.php qui relit le bon rang depuis la base,
+-- par le titre du module. À jouer après tout seed qui réorganise le curriculum.
+('Survivant de PDO', 'Vous avez traversé les requêtes SQL, les jointures et les PDOException sans perdre la raison. Chapeau bas.', 'pdo-survivor.png', 'achievement', 'complete_module', '{"module_order": 6}', 150),
+('Tenace', 'Cinq échecs, six tentatives, une victoire. La persévérance a fini par payer.', 'stubborn.png', 'special', 'late_success', '{"min_attempt": 6}', 75),
+
+-- Les six titres qui suivent sont repris du projet jumeau apprentissage-JS, où
+-- ils ont été ajoutés pour combler les trous de la progression : entre « Premier
+-- Pas » (1 chapitre) et « Sur la lancée » (5), entre « Perfectionniste »
+-- (10 sans-faute) et le premier palier atteignable, et entre « Marathonien »
+-- (7 jours) et « Increvable » (30). Ils sont volontairement génériques : rien
+-- dans leur libellé n'est propre à PHP ou à JavaScript.
+--
+-- Chaque condition ci-dessous est de l'un des types que
+-- GamificationService::isConditionMet() sait évaluer. Un badge dont la condition
+-- n'est pas gérée ne serait jamais décerné, sans que rien ne le signale.
+('Le Novice', 'Complétez 3 chapitres', 'novice.png', 'progression', 'complete_chapter', '{"count": 3}', 50),
+('Main sûre', 'Réussissez 3 exercices du premier coup', 'steady-hand.png', 'achievement', 'first_try_success', '{"count": 3}', 50),
+('Compagnon', 'Complétez le Module 2', 'companion.png', 'progression', 'complete_module', '{"module_order": 2}', 50),
+('Bourse garnie', 'Cumulez 500 points', 'purse.png', 'achievement', 'points_total', '{"count": 500}', 75),
+('Copiste', 'Complétez 15 chapitres', 'copyist.png', 'progression', 'complete_chapter', '{"count": 15}', 100),
+('Veilleur', 'Série de 14 jours consécutifs', 'watchman.png', 'streak', 'streak_days', '{"days": 14}', 200);

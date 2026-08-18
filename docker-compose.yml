@@ -1,0 +1,191 @@
+# Déploiement de apprentissage-POO-PHP sur le VPS mutualisé.
+# Voir DEPLOIEMENT.md pour la procédure complète.
+#
+#   docker compose --env-file .env.docker up -d --build
+#
+# Le `--env-file` est obligatoire : il alimente à la fois l'interpolation des
+# ${VARIABLES} de ce fichier et l'environnement injecté dans les conteneurs.
+#
+# Deux ressources vivent HORS de ce compose et sont partagées avec les autres
+# projets du VPS (voir DEPLOIEMENT.md § Prérequis) :
+#   - le réseau Traefik (`proxy` par défaut), qui termine le TLS et route par
+#     sous-domaine ;
+#   - l'instance MySQL mutualisée, jointe via le réseau `mysql-shared`. Ce projet
+#     n'y possède que sa base `apprentissage_poo` et son utilisateur dédié :
+#     même instance que apprentissage-JS, permissions cloisonnées.
+#
+# Trois services au lieu des deux du projet jumeau : le troisième, `sandbox`,
+# existe parce que c'est ICI que le code des apprenants s'exécute côté serveur.
+# Sa configuration ci-dessous n'est pas décorative — c'est elle qui fait tout
+# l'isolement.
+
+name: apprentissage-php
+
+services:
+  # ---------------------------------------------------------------------
+  # API PHP 8.2 (php-fpm). Jamais exposée à Traefik ni au VPS : seul le
+  # conteneur `web` lui parle, sur le réseau `app`.
+  # ---------------------------------------------------------------------
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    image: apprentissage-php-backend:latest
+    restart: unless-stopped
+    depends_on:
+      - sandbox
+    env_file:
+      - .env.docker
+    environment:
+      # Forcés ici plutôt que laissés au .env.docker : ce fichier compose ne
+      # sert qu'à la production, et une mise en ligne accidentelle avec
+      # APP_DEBUG=true divulguerait chemins de fichiers et messages d'erreur
+      # internes dans les réponses de l'API.
+      APP_ENV: production
+      APP_DEBUG: "false"
+      # Bascule CodeExecutionService en mode distant. Tant que cette variable
+      # est renseignée, le backend n'exécute plus AUCUN code d'apprenant
+      # lui-même : il le transmet au conteneur `sandbox`. La retirer ferait
+      # silencieusement retomber l'exécution dans ce conteneur-ci, celui qui
+      # détient la connexion MySQL et JWT_SECRET — ne pas la retirer.
+      SANDBOX_URL: http://sandbox:8080/run
+    networks:
+      - app
+      - shared-db
+      - sandbox
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ---------------------------------------------------------------------
+  # Bac à sable d'exécution du code des apprenants.
+  #
+  # Le durcissement PHP (disable_functions, open_basedir, limites mémoire et
+  # temps) est appliqué par CodeExecutionService, comme en développement. Ce
+  # qui suit est la couche que le développement local n'a pas, et qui suppose
+  # que la première soit un jour contournée :
+  #
+  #   networks: [sandbox]   réseau déclaré `internal` : aucun accès sortant, ni
+  #                         Internet, ni MySQL, ni les autres conteneurs du VPS.
+  #                         Le backend l'appelle, lui ne peut appeler personne.
+  #   (pas d'env_file)      ni JWT_SECRET, ni DB_*, ni MAIL_* : il n'y a rien à
+  #                         voler dans l'environnement de ce processus.
+  #   read_only             système de fichiers racine immuable...
+  #   tmpfs /tmp            ...sauf le scratch où CodeExecutionService écrit le
+  #                         script à exécuter, en RAM, plafonné à 16 Mo, et
+  #                         perdu à chaque redémarrage.
+  #   user nobody           aucun privilège root, même après échappement.
+  #   cap_drop ALL          aucune capacité Linux conservée.
+  #   no-new-privileges     un binaire setuid ne peut pas regagner de droits.
+  #   cpus / mem / pids     une boucle infinie ou une bombe à fork consomme sa
+  #                         part et rien de plus : les autres projets du VPS
+  #                         mutualisé ne doivent pas ressentir une soumission
+  #                         hostile. pids_limit est la borne qui manque le plus
+  #                         souvent — le timeout de 5 s ne protège de rien face
+  #                         à un fork qui se duplique plus vite qu'on ne le tue.
+  # ---------------------------------------------------------------------
+  sandbox:
+    build:
+      context: .
+      dockerfile: docker/sandbox.Dockerfile
+    image: apprentissage-php-sandbox:latest
+    restart: unless-stopped
+    networks:
+      - sandbox
+    user: "nobody"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,size=16m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    cpus: 0.5
+    mem_limit: 256m
+    memswap_limit: 256m
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ---------------------------------------------------------------------
+  # nginx : sert le SPA React et transmet /api à php-fpm.
+  # Front et API sur une seule et même origine — c'est ce qui règle la
+  # question du CORS, et ce qui permet au cookie httpOnly du refresh token de
+  # rester en SameSite=Lax.
+  # ---------------------------------------------------------------------
+  web:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+      args:
+        # URL relative : le bundle fonctionne quel que soit le domaine final,
+        # et l'appel part vers la même origine que la page.
+        VITE_API_URL: /api
+    image: apprentissage-php-web:latest
+    restart: unless-stopped
+    depends_on:
+      - backend
+    networks:
+      - app
+      - proxy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    labels:
+      - "traefik.enable=true"
+      # Un conteneur branché sur plusieurs réseaux : sans cette ligne, Traefik
+      # peut choisir l'IP du réseau `app`, qu'il ne sait pas joindre.
+      - "traefik.docker.network=${TRAEFIK_NETWORK:-proxy}"
+
+      - "traefik.http.routers.apprentissage-php.rule=Host(`${APP_DOMAIN}`)"
+      - "traefik.http.routers.apprentissage-php.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}"
+      - "traefik.http.routers.apprentissage-php.tls=true"
+      - "traefik.http.routers.apprentissage-php.tls.certresolver=${TRAEFIK_CERTRESOLVER:-myresolver}"
+      - "traefik.http.routers.apprentissage-php.middlewares=apprentissage-php-compress@docker"
+      - "traefik.http.services.apprentissage-php.loadbalancer.server.port=80"
+
+      - "traefik.http.middlewares.apprentissage-php-compress.compress=true"
+
+      # HSTS : volontairement ABSENT du premier déploiement, comme cela a été
+      # fait pour apprentissage-JS. Un max-age d'un an est très difficile à
+      # révoquer côté navigateurs si le certificat pose problème. Une fois le
+      # certificat Let's Encrypt confirmé fonctionnel (DEPLOIEMENT.md § 4),
+      # ajouter `apprentissage-php-hsts@docker` à la ligne `middlewares`
+      # ci-dessus et décommenter les quatre lignes suivantes :
+      #
+      # - "traefik.http.middlewares.apprentissage-php-hsts.headers.stsSeconds=31536000"
+      # - "traefik.http.middlewares.apprentissage-php-hsts.headers.stsIncludeSubdomains=true"
+      # - "traefik.http.middlewares.apprentissage-php-hsts.headers.stsPreload=false"
+      # - "traefik.http.middlewares.apprentissage-php-hsts.headers.forceSTSHeader=true"
+
+networks:
+  # Réseau privé du projet : nginx ↔ php-fpm, rien d'autre.
+  app:
+    driver: bridge
+
+  # Réseau backend ↔ sandbox. `internal: true` est la ligne essentielle de tout
+  # ce fichier : elle prive le conteneur d'exécution de toute route vers
+  # l'extérieur. Le backend, lui, garde ses autres réseaux — il est sur les
+  # trois. Ne jamais brancher `sandbox` sur `app` ou `shared-db`.
+  sandbox:
+    driver: bridge
+    internal: true
+
+  # Réseau de Traefik, créé une seule fois pour tout le VPS :
+  #   docker network create proxy
+  proxy:
+    external: true
+    name: ${TRAEFIK_NETWORK:-proxy}
+
+  # Réseau de l'instance MySQL mutualisée du VPS. Il existe déjà (créé par la
+  # stack `mysql-shared`) : rien à créer ici, juste à le rejoindre.
+  shared-db:
+    external: true
+    name: ${DB_NETWORK:-mysql-shared}

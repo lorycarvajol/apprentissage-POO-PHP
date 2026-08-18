@@ -1,6 +1,8 @@
 # Secrets et config locale - ne doit jamais être commit
 .env
 .env.local
+# Seul .env.docker.example, sans valeurs, est versionné.
+.env.docker
 .claude/settings.local.json
 
 # Corrigé complet des exercices + conditions des badges - usage interne uniquement
