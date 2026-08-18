@@ -22,9 +22,10 @@
  *   php database/import_content.php            installe (refuse si progression)
  *   php database/import_content.php --force    installe malgré la progression
  *
- * À jouer ensuite : database/migrate_badges_module_order.php. Le tronc commun
- * procédural place le module MySQL au rang 12 et non 6, et le badge « Survivant
- * de PDO » deviendrait sinon inobtenable en silence.
+ * Le réalignement des badges sur les nouveaux rangs de modules est enchaîné
+ * automatiquement en fin d'import : le tronc commun procédural place le module
+ * MySQL au rang 12 et non 6, et « Survivant de PDO » deviendrait sinon
+ * inobtenable en silence. Rien d'autre n'est à lancer après ce script.
  */
 
 require_once __DIR__ . '/../vendor/autoload.php';
@@ -95,5 +96,38 @@ foreach ($q as $r) {
     printf("  %-4s %-38s %5s %5s %5s\n", $r['order_index'], mb_substr($r['title'], 0, 38), $r['ch'], $r['th'], $r['ex']);
 }
 
-echo "\n→ Jouer maintenant : php database/migrate_badges_module_order.php\n";
-echo "  (le module MySQL passe au rang 12 ; sans ça « Survivant de PDO » vise le mauvais module)\n";
+// Enchaîné ici, et pas laissé à une consigne affichée en fin de sortie :
+// installer le contenu DÉPLACE les modules, donc casse mécaniquement les badges
+// qui visent un rang. Le premier import en production l'a démontré — la consigne
+// n'a pas été suivie, et « Survivant de PDO » a continué de viser le rang 6,
+// c'est-à-dire « Pont vers la POO », sans que rien ne le signale.
+// Réorganiser le contenu et réaligner les badges sont une seule opération.
+echo "\n=== Alignement des badges ===\n";
+
+$changements = alignerBadgesSurContenu($pdo);
+
+if ($changements === []) {
+    echo "  Tous les badges concernés étaient déjà alignés.\n";
+} else {
+    foreach ($changements as $c) {
+        printf("  ✓ « %s » : %s → %s\n", $c['badge'], $c['avant'], $c['apres']);
+    }
+}
+
+$q = $pdo->query(
+    "SELECT name, condition_value FROM badges WHERE condition_type = 'complete_module' ORDER BY id"
+);
+
+foreach ($q as $badge) {
+    $rang = json_decode((string) $badge['condition_value'], true)['module_order'] ?? null;
+
+    if ($rang === null) {
+        continue;
+    }
+
+    $stmt = $pdo->prepare('SELECT title FROM modules WHERE order_index = :rang ORDER BY id ASC LIMIT 1');
+    $stmt->execute(['rang' => $rang]);
+    $titre = $stmt->fetchColumn();
+
+    printf("    %-20s rang %-3s → %s\n", $badge['name'], $rang, $titre !== false ? $titre : 'AUCUN MODULE À CE RANG');
+}
